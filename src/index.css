@@ -1,0 +1,173 @@
+/*
+ * Tailwind v4 (CSS-first config).
+ *
+ * This layer coexists with the legacy token stylesheet in src/styles.css:
+ * - Layer order is theme < base < legacy < components < utilities, so the
+ *   legacy sheet still overrides Tailwind preflight (nothing existing
+ *   changes visually), while utilities win over legacy element resets
+ *   (e.g. `button { color: inherit }`) in new code. Unlayered legacy CSS
+ *   would beat every utility, which is why styles.css is imported layered.
+ * - Theme values below reference the legacy CSS variables at runtime
+ *   (@theme inline), so new utilities (bg-background, text-muted-foreground,
+ *   ...) automatically follow the app's light/dark tokens in styles.css.
+ * - `dark:` follows the app's [data-theme] attribute, not the OS setting.
+ */
+@layer theme, base, legacy, components, utilities;
+
+@import 'tailwindcss';
+@import './styles.css' layer(legacy);
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Apply hover styles whenever the pointer is over the element, without
+   Tailwind v4's default @media (hover: hover) gate. The app is a desktop
+   dashboard and this keeps hover feedback deterministic (and verifiable in
+   headless browsers). */
+@custom-variant hover (&:hover);
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--ink);
+  --color-primary-foreground: var(--on-ink);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--ink-2);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--surface-2);
+  --color-accent-foreground: var(--ink);
+  --color-border: var(--line);
+  --color-input: var(--line-strong);
+  --color-ring: var(--focus);
+  --color-destructive: var(--danger-solid);
+  --color-destructive-foreground: #ffffff;
+  --color-faint: var(--faint);
+  --color-ink-2: var(--ink-2);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-warning: var(--warning);
+
+  --font-sans:
+    'Instrument Sans Variable', 'Instrument Sans', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  --shadow-modal: var(--shadow-modal);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Modal + toast entrances (ported from the legacy stylesheet). */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Tooltip entrance for chart hovers (BalanceTrend). Translate uses the
+   --tx custom property so horizontal anchoring survives the animation. */
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--tx, -50%), calc(-100% - 8px)) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(var(--tx, -50%), calc(-100% - 14px)) scale(1);
+  }
+}
+
+/* Chart entrance: lines draw themselves, bars grow from the baseline, areas
+   and dots fade in. Only runs when the user hasn't asked for reduced motion,
+   and only on mount (page switches remount the page component). */
+@media (prefers-reduced-motion: no-preference) {
+  .chart-line-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: chart-draw 1000ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .chart-area-in {
+    animation: chart-fade 700ms ease-out 220ms both;
+  }
+
+  .chart-bar-grow {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: chart-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .chart-fade-in {
+    animation: chart-fade 600ms ease-out both;
+  }
+
+  @keyframes chart-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes chart-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes chart-grow {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+}
+
+/* Text swap animation when a chart tooltip moves between points. */
+@keyframes tip-text {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

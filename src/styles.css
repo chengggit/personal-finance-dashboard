@@ -1,0 +1,541 @@
+/* ==========================================================================
+   Personal finance dashboard
+   Cool neutrals, near-black ink, generous space, and vivid financial accents.
+   ========================================================================== */
+
+:root {
+  --font-sans: 'Instrument Sans Variable', 'Instrument Sans', ui-sans-serif,
+    system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-mono: var(--font-sans);
+
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f3f5f8;
+  --surface-3: #e9ecf1;
+  --sidebar: #fbfbfd;
+
+  --ink: #0b0c0f;
+  --ink-2: #34373e;
+  --muted: #6c7280;
+  --faint: #949aa5;
+  --on-ink: #ffffff;
+  --ink-hover: #24262c;
+
+  --line: #e9ebef;
+  --line-strong: #dce0e6;
+  --nav-active: #f1f2f4;
+
+  --accent: #1b1f25;
+  --accent-strong: #000000;
+  --accent-soft: #f1f2f4;
+  --income: #047857;
+  --income-soft: #e8f8f1;
+  --expense: #c93a22;
+  --expense-soft: #fff0ec;
+  --warning: #9a6100;
+  --warning-soft: #fff7e5;
+  --danger: #d92d3a;
+  --danger-solid: #d92d3a;
+  --danger-soft: #feecec;
+  --focus: #1b1f25;
+
+  --chart-income: #1b1f25;
+  --chart-expense: #929aa5;
+  --chart-grid: #eef0f3;
+
+  --panel: #0b0c0f;
+  --panel-ink: #f7f8fa;
+  --panel-muted: #a1a7b3;
+  --panel-border: #26282e;
+  --panel-track: #2a2d35;
+  --panel-fill: #f5f6f8;
+
+  --heat-0: #f3f4f6;
+  --heat-1: #e5e7eb;
+  --heat-2: #c9cdd4;
+  --heat-3: #8e95a0;
+  --heat-4: #3a404a;
+
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04),
+    0 1px 3px rgba(16, 24, 40, 0.03);
+  --shadow-pop: 0 18px 50px rgba(16, 24, 40, 0.16);
+  --shadow-modal: 0 30px 90px rgba(16, 24, 40, 0.22);
+
+  --sidebar-w: 248px;
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg: #0a0b0d;
+  --surface: #131418;
+  --surface-2: #191b20;
+  --surface-3: #23262d;
+  --sidebar: #0d0e11;
+
+  --ink: #f5f6f8;
+  --ink-2: #c6cad2;
+  --muted: #8f95a0;
+  --faint: #6f7580;
+  --on-ink: #0b0c0f;
+  --ink-hover: #ffffff;
+
+  --line: #24262c;
+  --line-strong: #32353d;
+  --nav-active: #202228;
+
+  --accent: #f5f6f8;
+  --accent-strong: #ffffff;
+  --accent-soft: #202228;
+  --income: #3ddc97;
+  --income-soft: #112a20;
+  --expense: #ff7a61;
+  --expense-soft: #2a1814;
+  --warning: #f4be4f;
+  --warning-soft: #2a2312;
+  --danger: #ff6b6b;
+  --danger-solid: #d93a42;
+  --danger-soft: #2b1618;
+  --focus: #f5f6f8;
+
+  --chart-income: #f5f6f8;
+  --chart-expense: #747c87;
+  --chart-grid: #23262d;
+
+  --panel: #17191e;
+  --panel-ink: #f7f8fa;
+  --panel-muted: #a0a7b5;
+  --panel-border: #2b2e36;
+  --panel-track: #2e323b;
+  --panel-fill: #f5f6f8;
+
+  --heat-0: #1a1c21;
+  --heat-1: #25282e;
+  --heat-2: #34383f;
+  --heat-3: #5e6570;
+  --heat-4: #9aa1ac;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-pop: 0 20px 50px rgba(0, 0, 0, 0.55);
+  --shadow-modal: 0 34px 100px rgba(0, 0, 0, 0.68);
+
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   Reset and base
+   -------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: auto;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+svg {
+  display: block;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+main:focus {
+  outline: none;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* --------------------------------------------------------------------------
+   Utilities
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   App shell
+   -------------------------------------------------------------------------- */
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Sidebar
+   -------------------------------------------------------------------------- */
+
+/* Mobile shell ------------------------------------------------------------ */
+
+/* --------------------------------------------------------------------------
+   Page header
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   Buttons and icon buttons
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   Cards
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   Summary strip
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   Inputs, selects, fields, segmented controls
+   -------------------------------------------------------------------------- */
+
+/* Progress and badges ------------------------------------------------------ */
+
+/* Switch ------------------------------------------------------------------- */
+
+/* Empty state -------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   Dashboard
+   -------------------------------------------------------------------------- */
+
+/* Donut -------------------------------------------------------------------- */
+
+/* Transactions shared ----------------------------------------------------- */
+
+/* Budget list -------------------------------------------------------------- */
+
+/* Savings panel ------------------------------------------------------------ */
+
+/* --------------------------------------------------------------------------
+   Transactions page
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   Budgets page
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   Savings page
+   -------------------------------------------------------------------------- */
+
+/* Add money --------------------------------------------------------------- */
+
+#add-money-form {
+  margin-top: 15px;
+}
+
+/* --------------------------------------------------------------------------
+   Analytics
+   -------------------------------------------------------------------------- */
+
+/* Heatmap ------------------------------------------------------------------ */
+
+/* --------------------------------------------------------------------------
+   Accounts
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   Categories
+   -------------------------------------------------------------------------- */
+
+/* Category modal extras --------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   Settings
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   Overlays: menus, notifications, search, modals, toast
+   -------------------------------------------------------------------------- */
+
+/* Notifications ----------------------------------------------------------- */
+
+/* Search ------------------------------------------------------------------ */
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Modals ------------------------------------------------------------------ */
+
+/* Amount entry ------------------------------------------------------------ */
+
+/* Toast ------------------------------------------------------------------- */
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+/* Legibility pass: secondary text keeps hierarchy without disappearing. */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ==========================================================================
+   Modern refresh — cool neutrals, near-black ink, generous spacing, vivid accents
+   ========================================================================== */
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Sidebar ---------------------------------------------------------------- */
+
+/* Mobile shell ----------------------------------------------------------- */
+
+/* Page header ------------------------------------------------------------ */
+
+/* Buttons ---------------------------------------------------------------- */
+
+/* Cards ------------------------------------------------------------------ */
+
+/* Summary ---------------------------------------------------------------- */
+
+/* Inputs and controls ---------------------------------------------------- */
+
+/* Indicators ------------------------------------------------------------- */
+
+/* Charts ----------------------------------------------------------------- */
+
+/* Tables ----------------------------------------------------------------- */
+
+/* Dashboard-specific ----------------------------------------------------- */
+
+/* Transactions page ------------------------------------------------------ */
+
+/* Budgets page ----------------------------------------------------------- */
+
+/* Savings page ----------------------------------------------------------- */
+
+/* Add money -------------------------------------------------------------- */
+
+/* Analytics -------------------------------------------------------------- */
+
+/* Accounts --------------------------------------------------------------- */
+
+/* Categories ------------------------------------------------------------- */
+
+/* Settings --------------------------------------------------------------- */
+
+/* Overlays --------------------------------------------------------------- */
+
+/* Responsive ------------------------------------------------------------- */
+
+/* Budget grid adapts by available width without leaving a lone tile behind. */
+
+/* ==========================================================================
+   Editorial monochrome layer — Instrument Sans + Instrument Serif
+   ========================================================================== */
+
+/* App identity and navigation ------------------------------------------------ */
+
+.app-mark {
+  flex: none;
+  color: var(--ink);
+}
+
+/* Typography ---------------------------------------------------------------- */
+
+/* Financial color is limited to meaning: direction and warnings. ----------- */
+
+/* Keep the color that carries financial meaning, not decoration. */
+
+/* Responsive typography ----------------------------------------------------- */
+
+/* Form fields keep a single quiet focus ring instead of the global outline. */
+
+/* Long EUR aggregates stay complete in the four-up summary layout. */
+
+/* A slightly earlier two-up summary keeps long EUR figures intact. */
+
+/* The logo is an identity mark; Dashboard lives as a navigation item. */
+
+/* The savings summary is a card like the rest of the surface system. */
+
+/* ==========================================================================
+   v4 layout — a balance hero, a compact supporting row, calmer typography
+   ========================================================================== */
+
+:root {
+  --muted: #4f5560;
+  --faint: #6f7580;
+}
+
+[data-theme='dark'] {
+  --muted: #a7adb8;
+  --faint: #858c97;
+}
+
+/* Page gutters: wider canvas, closer to the edges. */
+
+/* 32px card padding on desktop, a little less on small screens. */
+
+/* Typography floor and darker secondary text. */
+
+/* The other page-level figures follow the 32px rule. */
+
+/* Hero: total balance and spending chart in one card. */
+
+/* Preserve the full EUR figure without breaking the hero. */
+
+/* Three supporting figures below the hero. */
+
+/* Remaining secondary content gets the same 14px reading floor. */
+
+/* Tablet header fit and contained analytics tables. */
+
+/* ==========================================================================
+   Overview v5 — inverted balance hero, tighter section rhythm
+   ========================================================================== */
+
+/* Balance hero -------------------------------------------------------------- */
+
+/* The two lower rows share a consistent 24px rhythm. */
+
+/* The hero keeps its 28px geometry above the shared 24px card radius. */
+
+/* ==========================================================================
+   Overview v6 — two-column reference layout
+   ========================================================================== */
+
+/* Hero ------------------------------------------------------------------- */
+
+/* The right and left stacks breathe independently. */
+
+/* Spending overview header */
+
+/* Header alignment and search fit */
+
+/* Expense breakdown matches the reference ring and its quiet list. */
+

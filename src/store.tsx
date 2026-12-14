@@ -1,0 +1,409 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
+import type {
+  Account,
+  AccountDraft,
+  AppState,
+  Budget,
+  BudgetDraft,
+  Category,
+  CategoryDraft,
+  Goal,
+  GoalDraft,
+  Settings,
+  Transaction,
+  TransactionDraft,
+} from './types'
+import { seedState } from './data/seed'
+import { fromUSD, toUSD } from './lib/format'
+
+const STORAGE_KEY = 'finance-state-v1'
+
+type ToastTone = 'success' | 'error'
+interface Toast {
+  id: number
+  message: string
+  tone: ToastTone
+}
+
+interface AppContextValue {
+  state: AppState
+  toast: Toast | null
+  notify: (message: string, tone?: ToastTone) => void
+  dismissToast: () => void
+  addTransaction: (draft: TransactionDraft) => void
+  updateTransaction: (id: string, draft: TransactionDraft) => void
+  deleteTransaction: (id: string) => void
+  addBudget: (draft: BudgetDraft) => void
+  updateBudget: (id: string, draft: BudgetDraft) => void
+  deleteBudget: (id: string) => void
+  addGoal: (draft: GoalDraft) => void
+  updateGoal: (id: string, draft: GoalDraft) => void
+  deleteGoal: (id: string) => void
+  addToGoal: (id: string, amountUSD: number) => void
+  addAccount: (draft: AccountDraft) => void
+  updateAccount: (id: string, draft: AccountDraft) => void
+  deleteAccount: (id: string) => void
+  addCategory: (draft: CategoryDraft) => void
+  updateCategory: (id: string, draft: CategoryDraft) => void
+  deleteCategory: (id: string) => void
+  updateSettings: (patch: Partial<Settings>) => void
+  updateNotifications: (patch: Partial<Settings['notifications']>) => void
+  replaceState: (next: AppState) => void
+  resetData: () => void
+}
+
+const AppContext = createContext<AppContextValue | null>(null)
+
+const cloneSeed = (): AppState => JSON.parse(JSON.stringify(seedState))
+
+function loadState(): AppState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return cloneSeed()
+    const parsed = JSON.parse(raw) as AppState
+    if (
+      !parsed ||
+      !Array.isArray(parsed.transactions) ||
+      !Array.isArray(parsed.accounts) ||
+      !Array.isArray(parsed.categories) ||
+      !Array.isArray(parsed.budgets) ||
+      !Array.isArray(parsed.goals) ||
+      !parsed.settings
+    ) {
+      return cloneSeed()
+    }
+    return {
+      ...cloneSeed(),
+      ...parsed,
+      settings: { ...seedState.settings, ...parsed.settings },
+    }
+  } catch {
+    return cloneSeed()
+  }
+}
+
+function applyTransactionEffect(accounts: Account[], transaction: Transaction, direction: 1 | -1) {
+  const amountUSD = toUSD(transaction.amount, transaction.currency)
+  if (transaction.type === 'transfer') {
+    return accounts.map((account) => {
+      if (account.id === transaction.accountId) {
+        return {
+          ...account,
+          balance: account.balance - fromUSD(amountUSD, account.currency) * direction,
+        }
+      }
+      if (account.id === transaction.toAccountId) {
+        return {
+          ...account,
+          balance: account.balance + fromUSD(amountUSD, account.currency) * direction,
+        }
+      }
+      return account
+    })
+  }
+  return accounts.map((account) => {
+    if (account.id !== transaction.accountId) return account
+    const delta = fromUSD(amountUSD, account.currency)
+    return {
+      ...account,
+      balance: account.balance + (transaction.type === 'income' ? delta : -delta) * direction,
+    }
+  })
+}
+
+const makeId = (prefix: string) =>
+  `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<AppState>(loadState)
+  const [toast, setToast] = useState<Toast | null>(null)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    } catch {
+      // Storage can be unavailable in private browsing; the prototype still works in memory.
+    }
+  }, [state])
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const applyTheme = () => {
+      const useDark =
+        state.settings.theme === 'dark' || (state.settings.theme === 'system' && media.matches)
+      document.documentElement.dataset.theme = useDark ? 'dark' : 'light'
+      document.documentElement.style.colorScheme = useDark ? 'dark' : 'light'
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', useDark ? '#0a0b0d' : '#f6f7f9')
+    }
+    applyTheme()
+    if (state.settings.theme === 'system') {
+      media.addEventListener('change', applyTheme)
+      return () => media.removeEventListener('change', applyTheme)
+    }
+    return undefined
+  }, [state.settings.theme])
+
+  const notify = useCallback((message: string, tone: ToastTone = 'success') => {
+    setToast({ id: Date.now(), message, tone })
+  }, [])
+
+  const dismissToast = useCallback(() => setToast(null), [])
+
+  const addTransaction = useCallback((draft: TransactionDraft) => {
+    const transaction: Transaction = { ...draft, id: makeId('tx') }
+    setState((current) => ({
+      ...current,
+      transactions: [transaction, ...current.transactions],
+      accounts: applyTransactionEffect(current.accounts, transaction, 1),
+    }))
+  }, [])
+
+  const updateTransaction = useCallback((id: string, draft: TransactionDraft) => {
+    setState((current) => {
+      const previous = current.transactions.find((item) => item.id === id)
+      let accounts = current.accounts
+      if (previous) {
+        accounts = applyTransactionEffect(accounts, previous, -1)
+      }
+      const next: Transaction = { ...draft, id }
+      accounts = applyTransactionEffect(accounts, next, 1)
+      return {
+        ...current,
+        accounts,
+        transactions: current.transactions.map((item) => (item.id === id ? next : item)),
+      }
+    })
+  }, [])
+
+  const deleteTransaction = useCallback((id: string) => {
+    setState((current) => {
+      const previous = current.transactions.find((item) => item.id === id)
+      return {
+        ...current,
+        accounts: previous
+          ? applyTransactionEffect(current.accounts, previous, -1)
+          : current.accounts,
+        transactions: current.transactions.filter((item) => item.id !== id),
+      }
+    })
+  }, [])
+
+  const addBudget = useCallback((draft: BudgetDraft) => {
+    const budget: Budget = { ...draft, id: makeId('budget') }
+    setState((current) => ({
+      ...current,
+      budgets: [...current.budgets, budget],
+    }))
+  }, [])
+
+  const updateBudget = useCallback((id: string, draft: BudgetDraft) => {
+    setState((current) => ({
+      ...current,
+      budgets: current.budgets.map((budget) => (budget.id === id ? { ...draft, id } : budget)),
+    }))
+  }, [])
+
+  const deleteBudget = useCallback((id: string) => {
+    setState((current) => ({
+      ...current,
+      budgets: current.budgets.filter((budget) => budget.id !== id),
+    }))
+  }, [])
+
+  const addGoal = useCallback((draft: GoalDraft) => {
+    const goal: Goal = { ...draft, id: makeId('goal') }
+    setState((current) => ({ ...current, goals: [...current.goals, goal] }))
+  }, [])
+
+  const updateGoal = useCallback((id: string, draft: GoalDraft) => {
+    setState((current) => ({
+      ...current,
+      goals: current.goals.map((goal) => (goal.id === id ? { ...draft, id } : goal)),
+    }))
+  }, [])
+
+  const deleteGoal = useCallback((id: string) => {
+    setState((current) => ({
+      ...current,
+      goals: current.goals.filter((goal) => goal.id !== id),
+    }))
+  }, [])
+
+  const addToGoal = useCallback((id: string, amountUSD: number) => {
+    setState((current) => ({
+      ...current,
+      goals: current.goals.map((goal) =>
+        goal.id === id
+          ? { ...goal, saved: Math.max(0, Math.min(goal.target, goal.saved + amountUSD)) }
+          : goal,
+      ),
+    }))
+  }, [])
+
+  const addAccount = useCallback((draft: AccountDraft) => {
+    const account: Account = { ...draft, id: makeId('acc') }
+    setState((current) => ({
+      ...current,
+      accounts: [...current.accounts, account],
+    }))
+  }, [])
+
+  const updateAccount = useCallback((id: string, draft: AccountDraft) => {
+    setState((current) => ({
+      ...current,
+      accounts: current.accounts.map((account) => (account.id === id ? { ...draft, id } : account)),
+    }))
+  }, [])
+
+  const deleteAccount = useCallback((id: string) => {
+    setState((current) => {
+      const fallback =
+        current.accounts.find(
+          (account) =>
+            account.id !== id &&
+            account.currency === current.accounts.find((item) => item.id === id)?.currency,
+        ) ?? current.accounts.find((account) => account.id !== id)
+      if (!fallback) return current
+      return {
+        ...current,
+        accounts: current.accounts.filter((account) => account.id !== id),
+        transactions: current.transactions.map((transaction) => ({
+          ...transaction,
+          accountId: transaction.accountId === id ? fallback.id : transaction.accountId,
+          toAccountId: transaction.toAccountId === id ? fallback.id : transaction.toAccountId,
+        })),
+      }
+    })
+  }, [])
+
+  const addCategory = useCallback((draft: CategoryDraft) => {
+    const category: Category = { ...draft, id: makeId('cat') }
+    setState((current) => ({
+      ...current,
+      categories: [...current.categories, category],
+    }))
+  }, [])
+
+  const updateCategory = useCallback((id: string, draft: CategoryDraft) => {
+    setState((current) => ({
+      ...current,
+      categories: current.categories.map((category) =>
+        category.id === id ? { ...draft, id } : category,
+      ),
+    }))
+  }, [])
+
+  const deleteCategory = useCallback((id: string) => {
+    setState((current) => {
+      const category = current.categories.find((item) => item.id === id)
+      if (!category) return current
+      const fallbackId = category.type === 'expense' ? 'cat-other-expense' : 'cat-other-income'
+      return {
+        ...current,
+        categories: current.categories.filter((item) => item.id !== id),
+        budgets: current.budgets.filter((budget) => budget.categoryId !== id),
+        transactions: current.transactions.map((transaction) =>
+          transaction.categoryId === id ? { ...transaction, categoryId: fallbackId } : transaction,
+        ),
+      }
+    })
+  }, [])
+
+  const updateSettings = useCallback((patch: Partial<Settings>) => {
+    setState((current) => ({
+      ...current,
+      settings: { ...current.settings, ...patch },
+    }))
+  }, [])
+
+  const updateNotifications = useCallback((patch: Partial<Settings['notifications']>) => {
+    setState((current) => ({
+      ...current,
+      settings: {
+        ...current.settings,
+        notifications: { ...current.settings.notifications, ...patch },
+      },
+    }))
+  }, [])
+
+  const replaceState = useCallback((next: AppState) => {
+    setState(next)
+  }, [])
+
+  const resetData = useCallback(() => {
+    setState(cloneSeed())
+  }, [])
+
+  const value = useMemo<AppContextValue>(
+    () => ({
+      state,
+      toast,
+      notify,
+      dismissToast,
+      addTransaction,
+      updateTransaction,
+      deleteTransaction,
+      addBudget,
+      updateBudget,
+      deleteBudget,
+      addGoal,
+      updateGoal,
+      deleteGoal,
+      addToGoal,
+      addAccount,
+      updateAccount,
+      deleteAccount,
+      addCategory,
+      updateCategory,
+      deleteCategory,
+      updateSettings,
+      updateNotifications,
+      replaceState,
+      resetData,
+    }),
+    [
+      state,
+      toast,
+      notify,
+      dismissToast,
+      addTransaction,
+      updateTransaction,
+      deleteTransaction,
+      addBudget,
+      updateBudget,
+      deleteBudget,
+      addGoal,
+      updateGoal,
+      deleteGoal,
+      addToGoal,
+      addAccount,
+      updateAccount,
+      deleteAccount,
+      addCategory,
+      updateCategory,
+      deleteCategory,
+      updateSettings,
+      updateNotifications,
+      replaceState,
+      resetData,
+    ],
+  )
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>
+}
+
+export function useApp() {
+  const context = useContext(AppContext)
+  if (!context) throw new Error('useApp must be used inside AppProvider')
+  return context
+}

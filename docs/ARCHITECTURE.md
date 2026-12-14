@@ -1,0 +1,106 @@
+# Architecture
+
+How the codebase is put together, and the behaviours that matter when changing
+it. For the visual language see [`DESIGN.md`](DESIGN.md); for the working
+agreement (commands, verification, git) see [`../AGENTS.md`](../AGENTS.md).
+
+## Stack
+
+Vite 7 + React 19 + TypeScript + Tailwind CSS v4 + Radix primitives. No backend:
+the app is a local-only prototype and state persists in `localStorage` under
+`finance-state-v1`. Router is `HashRouter` (`#/transactions`, `#/plan?tab=…`).
+
+## Layout
+
+```
+src/
+  components/
+    ui/          component library (Radix + cva + cn)
+    charts/      hand-built SVG charts
+    ...          page chrome: TopNav, PageHeader, ActionMenu, Toast, …
+  pages/         one file per screen; Plan hosts three sections
+  lib/           pure helpers: calc, format, plan, icons, useFormat
+  data/seed.ts   demo workspace + defaults
+  store.tsx      context store, actions, persistence
+  styles.css     design tokens only (+ base resets, keyframes)
+  index.css      Tailwind entry: layers, @theme mapping, custom variants
+```
+
+## Styling pipeline
+
+- `index.css` declares `@layer theme, base, legacy, components, utilities` and
+  imports `styles.css` into `legacy`. The order is load-bearing: legacy resets
+  (e.g. `button { color: inherit }`) must override preflight but lose to
+  utilities. Do not unlayer the import.
+- `@theme inline` maps Tailwind utilities onto the CSS variables in
+  `styles.css`, so `bg-card`, `text-muted-foreground`, `border-border`,
+  `text-income` etc. follow the light/dark tokens automatically.
+- `@custom-variant dark` is bound to `[data-theme='dark']` (set by the Settings
+  theme picker), not the OS preference.
+- `@custom-variant hover (&:hover)` removes Tailwind's `@media (hover: hover)`
+  gate so hover behaviour is deterministic (and testable headlessly).
+- `styles.css` holds tokens only. Never add component CSS there.
+
+## State and data
+
+- `AppProvider` in `store.tsx` exposes state plus actions through `useApp()`.
+  Components read state and call actions; they never mutate state directly.
+- Persistence: the whole `AppState` is written to `localStorage` on change.
+  `loadState()` validates the payload and then merges:
+  `settings: { ...seedState.settings, ...parsed.settings }`. **Adding a settings
+  field is backwards compatible** — add it to `types.ts` and `data/seed.ts` and
+  existing users pick up the default.
+- Transactions store their native amount and currency; the store converts to USD
+  internally (`toUSD`/`fromUSD`) and display formatting re-applies the user's
+  primary currency. All derived numbers live in `lib/calc.ts`; formatting in
+  `lib/format.ts` and the `useFormat()` hook.
+- `updateSettings(patch)` is the single path for preference changes, so
+  persistence, theme handling and greetings stay in sync automatically.
+
+## Routing
+
+- Hash router; `App.tsx` maps paths inside `AppShell` (which renders `TopNav`
+  and the modal/search/toast outlets).
+- `/plan?tab=budgets|savings|categories` is a folded page: `Plan.tsx` renders one
+  of three section components based on the query param, and the `TopNav`
+  "Plan /Section" switcher drives it. `/budgets`, `/savings`, `/categories`
+  redirect into the matching tab.
+- Adding a page means: a route in `App.tsx`, a nav entry in `TopNav.tsx`, and a
+  `SearchDialog` page entry (the command palette's page list is static).
+
+## Components
+
+- `src/components/ui` is the only place for primitives. `index.ts` is the public
+  barrel; pages import from `@/components/ui`.
+- Radix is used wherever a native widget can't be themed: Select (listbox),
+  DatePicker (popover + calendar), Dialog, DropdownMenu (ActionMenu), Popover.
+  Native `<select>` and `<input type="date">` popups are OS-drawn and must not be
+  reintroduced.
+- `Modal` keeps a stable API: `open`, `onClose`, `title`, `description`,
+  `footer`, `size`; focus starts at `[data-autofocus]`; footer submit buttons
+  target their form with `form="…-form"`.
+- Every interactive control needs an accessible name (`aria-label` when there is
+  no visible label) and keyboard behaviour (Radix provides focus management).
+- Empty states use `EmptyState`; confirmations use `ConfirmDialog`; row actions
+  use `ActionMenu`.
+- Charts are custom SVG. They receive formatters (`formatValue`,
+  `tooltipFormat`) rather than reading the store, and animate their entrance on
+  mount behind `prefers-reduced-motion` (lines draw with `pathLength={1}`,
+  bars grow, the donut unrolls via a rAF sweep).
+
+## Gotchas that cost debugging time
+
+1. **`tailwind-merge` drops conflicting classes.** `cn('text-sm', 'leading-1.5')`
+   keeps only the last, and `leading-[0.9]` can be swallowed when a `text-[…]`
+   follows. Test `twMerge` directly when a utility silently does nothing; use the
+   arbitrary-property form (`[line-height:0.9]`) when you need both.
+2. **Variant specificity is uneven.** `first:pl-1.5` (`:first-child`) beats
+   `min-[1181px]:pl-[42px]`. Keep edge padding out of shared classes when a
+   responsive override must win.
+3. **Never put `text-left` in a shared class and then add `text-right`**: merge
+   order decides, and headers can end up misaligned with their cells.
+4. **`@media (hover: hover)`** gates `hover:`/`group-hover:` unless the custom
+   variant is in place; headless captures otherwise report hover styles as
+   absent.
+5. **Hover tint must live on cells, not `<tr>`**: a table row cannot clip to a
+   border radius, so rounded row highlights need the background on the cells.
