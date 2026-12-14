@@ -253,7 +253,7 @@ export default function Accounts() {
         title="Delete this account?"
         description={
           deleteTarget
-            ? `“${deleteTarget.name}” will be removed. Any linked transactions move to another account of the same currency.`
+            ? `“${deleteTarget.name}” will be removed. Any linked transactions move to another account.`
             : ''
         }
         confirmLabel="Delete account"
