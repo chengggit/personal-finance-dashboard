@@ -451,7 +451,7 @@ export default function Dashboard() {
             </div>
           </Card>
 
-          <Card className={cardClass}>
+          <Card className={cn(cardClass, 'flex-1')}>
             <CardHeadRow
               title="Recent transactions"
               subtitle={`${currentTx.length} movements this month`}
@@ -580,7 +580,7 @@ export default function Dashboard() {
             </div>
           </Card>
 
-          <Card className={cardClass}>
+          <Card className={cn(cardClass, 'flex-1')}>
             <CardHeadRow
               title="Budget overview"
               subtitle="Monthly category caps"
