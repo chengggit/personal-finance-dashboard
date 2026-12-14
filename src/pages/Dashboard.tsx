@@ -278,7 +278,7 @@ export default function Dashboard() {
             />
             <ContourLines className="text-[var(--hero-line)] opacity-50" />
 
-            <div className="relative z-10 text-sm font-medium text-[var(--hero-muted)]">
+            <div className="relative z-10 text-xs font-medium text-[var(--hero-muted)] uppercase">
               Total balance
             </div>
 
