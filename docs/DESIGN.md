@@ -109,13 +109,16 @@ Two shadows, two jobs — do not add a third:
 secondary buttons). Hover thickens/changes the border rather than adding a
 shadow.
 
-**Dividers are always inset, never edge to edge.** A rule stops at the content
-padding of its container — card footers, Settings/Categories group headers,
-dialog header and footer rules, chart-card footers, the stat strip, the
-transaction table footer. Implement them as a `before:`/`after:` pseudo-element
-positioned at the padding edges (`after:right-6 after:left-6` in a card,
-`after:right-[18px]/[26px]` in a dialog) rather than a `border-*` on the box,
-which would span the full width.
+**A rule marks the header boundary, never a row boundary.** Dividers appear
+only between a section header and its body — card and group headers, dialog
+header and footer rules, chart-card and table footers, the stat strip. Rows
+inside a body are separated by spacing alone; never add per-row lines.
+
+Every rule is **inset to the content padding of its container**, never edge to
+edge. Implement them as a `before:`/`after:` pseudo-element positioned at the
+padding edges (`after:right-6 after:left-6` in a card, `after:right-[18px]/[26px]`
+in a dialog) rather than a `border-*` on the box, which would span the full
+width.
 
 ### Spacing rhythm
 
