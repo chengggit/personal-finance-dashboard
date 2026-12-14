@@ -20,8 +20,11 @@ src/
     ...          page chrome: TopNav, PageHeader, ActionMenu, Toast, …
   pages/         one file per screen; Plan hosts three sections
   lib/           pure helpers: calc, format, plan, icons, useFormat
-  data/seed.ts   demo workspace + defaults
+  data/seed.ts   demo workspace + defaults (frontend, until the read path moves)
   store.tsx      context store, actions, persistence
+server/          Fastify API + SQLite (see the server section)
+scripts/         dev runner (API + Vite with the right DB_PATH)
+data/            local SQLite files (gitignored)
   styles.css     design tokens only (+ base resets, keyframes)
   index.css      Tailwind entry: layers, @theme mapping, custom variants
 ```
@@ -40,6 +43,26 @@ src/
 - `@custom-variant hover (&:hover)` removes Tailwind's `@media (hover: hover)`
   gate so hover behaviour is deterministic (and testable headlessly).
 - `styles.css` holds tokens only. Never add component CSS there.
+
+## Server (phase 1, additive)
+
+The frontend still reads `localStorage`; the API is being built alongside it.
+
+- `server/` is a Fastify app on Node with the built-in `node:sqlite` driver.
+  `GET /api/bootstrap` returns the workspace in the frontend's `AppState`
+  shape, so switching the read path is a transport change.
+- Amounts are stored as **minor units** and leave the API as major units.
+  Account balances are derived (`opening_balance_minor` + the transactions),
+  not mutated.
+- Databases live in `data/` (gitignored): `finance.db` for `npm run dev`,
+  `demo.db` for `dev:demo`, `empty.db` for `dev:empty`. `DB_PATH` overrides.
+- Migrations are SQL files in `server/migrations/`. Every install also gets
+  reference rows (currencies, categories, default settings) from
+  `server/reference.ts`; the demo workspace comes from `server/seed-demo.ts`
+  and is dated relative to today.
+- Vite proxies `/api` to `:9091` (`strictPort`, so it never silently moves
+  off 9090). Phases still to come: the read path, write endpoints, import /
+  export, and removing the `localStorage` branch.
 
 ## State and data
 

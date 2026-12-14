@@ -5,8 +5,9 @@ A calm, modern personal finance workspace built as a frontend prototype.
 The app uses a near-white and near-black monochrome interface, generous spacing,
 rounded surfaces, and color only where it carries financial meaning. Instrument Sans
 handles the interface; Instrument Serif is reserved for page titles and prominent
-figures. Everything runs locally in the browser; there is no backend, authentication,
-or bank connection.
+figures. There is no authentication or bank connection. The frontend is still
+local-first (`localStorage`), with a Fastify + SQLite backend being added; see
+`docs/ARCHITECTURE.md`.
 
 ## Run
 
@@ -15,7 +16,8 @@ npm install
 npm run dev
 ```
 
-Open the URL Vite prints (`http://localhost:9090`).
+Open `http://localhost:9090`; the API runs on `:9091`. `npm run dev:demo` starts
+on a freshly seeded demo database, `npm run dev:empty` on reference data only.
 
 ```bash
 npm run build

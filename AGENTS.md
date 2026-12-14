@@ -15,11 +15,17 @@ Keep this file current when a workflow rule changes.
 ## Commands
 
 ```bash
-npm run dev        # dev server on http://localhost:9090
-npm run build      # tsc -b && vite build
+npm run dev        # API on :9091 + Vite on :9090 (data/finance.db)
+npm run dev:demo   # same, on data/demo.db reset + seeded relative to today
+npm run dev:empty  # same, on data/empty.db (reference rows only)
+npm run dev:web    # Vite alone
+npm run dev:api    # API alone
+npm run db:reset   # wipe $DB_PATH and re-migrate
+npm run db:seed    # demo seed into $DB_PATH
+npm run build      # tsc -b && tsc -p tsconfig.server.json && vite build
 npm run preview    # production preview on 9090
 npm run lint       # eslint .
-npm run typecheck  # tsc -b
+npm run typecheck  # tsc -b && tsc -p tsconfig.server.json
 npm run format     # prettier --write .
 ```
 
