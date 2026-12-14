@@ -32,6 +32,7 @@ You need **Node 24 or newer** and Git.
 
 ```bash
 git clone https://github.com/chengggit/personal-finance-dashboard.git
+cd personal-finance-dashboard
 npm run setup     # install, build, prepare the database, link `fdb`
 fdb               # serve the app at http://localhost:9090
 ```
