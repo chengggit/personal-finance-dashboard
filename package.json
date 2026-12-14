@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "tsc -b && tsc -p tsconfig.server.json && vite build",
-    "preview": "vite preview",
+    "preview": "node bin/fdb.mjs --no-open",
     "typecheck": "tsc -b && tsc -p tsconfig.server.json",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

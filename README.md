@@ -25,16 +25,14 @@ cloud.
   abbreviation and optional symbol), theme, formats, preferences, notifications
   and JSON import/export.
 
-The app uses one currency per workspace. Accounts and transactions do not carry
-their own currency, so totals always add up.
-
 ## Getting started
 
-You need **Node 24 or newer**.
+You need **Node 24 or newer** and Git.
 
 ### Install it as a command
 
 ```bash
+git clone https://github.com/chengggit/personal-finance-dashboard.git
 npm run setup     # install, build, prepare the database, link `fdb`
 fdb               # serve the app at http://localhost:9090
 ```
@@ -75,25 +73,22 @@ only shown in dev builds.
 | `npm run format:check`         | Prettier check (`npm run format` writes)     |
 | `npm run db:reset` / `db:seed` | Reset or seed `$DB_PATH` from the CLI        |
 
-Everything is TypeScript: Vite, React and Tailwind on the client; Fastify and
-Node's built-in `node:sqlite` on the server. Amounts are stored as integer minor
-units and account balances are derived from transactions.
-
-To check the production bundle, build it and serve it the same way `fdb` does:
+To check the production bundle, build it and serve it through the same server
+`fdb` runs (Fastify serving `dist/` and `/api` together):
 
 ```bash
 npm run build
-node bin/fdb.mjs --port 9095 --no-open
+npm run preview   # http://localhost:9090
 ```
 
-`npm run preview` alone is not enough — the preview server has no `/api` proxy,
-so the app cannot load its workspace.
+`preview` runs `bin/fdb.mjs --no-open`, so it uses `data/finance.db` and stops
+with Ctrl+C. Pass another port with `npm run preview -- --port 9095`.
 
 ## Docs
 
+- [`AGENTS.md`](AGENTS.md) — commands, verification loop and commit conventions
+  for agents working in the repo.
 - [`docs/DESIGN.md`](docs/DESIGN.md) — the visual language: type voices, colour
   tokens, radius/shadow/spacing scales, motion and component rules.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — stack, module layout, data
   flow, API, persistence and known gotchas.
-- [`AGENTS.md`](AGENTS.md) — commands, verification loop and commit conventions
-  for agents working in the repo.

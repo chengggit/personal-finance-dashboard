@@ -12,9 +12,6 @@ export default defineConfig({
       '/api': 'http://127.0.0.1:9091',
     },
   },
-  preview: {
-    port: 9090,
-  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
