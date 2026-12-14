@@ -63,4 +63,7 @@ export const api = {
 
   updateSettings: (patch: SettingsPatch) => send('/api/settings', 'PATCH', patch),
   addCurrency: (currency: CurrencyDef) => send('/api/currencies', 'POST', currency),
+
+  importState: (state: AppState) => send('/api/import', 'POST', state),
+  resetDemo: () => send('/api/reset-demo', 'POST'),
 }

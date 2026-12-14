@@ -53,8 +53,8 @@ interface AppContextValue {
   updateSettings: (patch: SettingsPatch) => void
   addCurrency: (currency: CurrencyDef) => void
   updateNotifications: (patch: Partial<Settings['notifications']>) => void
-  replaceState: (next: AppState) => void
-  resetData: () => void
+  importState: (next: AppState) => Promise<void>
+  resetData: () => Promise<void>
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -286,12 +286,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [updateSettings],
   )
 
-  const replaceState = useCallback((next: AppState) => {
-    setState(normalizeState(next))
+  const importState = useCallback(async (next: AppState) => {
+    setState(normalizeState(await api.importState(next)))
   }, [])
 
-  const resetData = useCallback(() => {
-    setState(cloneSeed())
+  const resetData = useCallback(async () => {
+    setState(normalizeState(await api.resetDemo()))
   }, [])
 
   const value = useMemo<AppContextValue>(
@@ -319,7 +319,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updateSettings,
       addCurrency,
       updateNotifications,
-      replaceState,
+      importState,
       resetData,
     }),
     [
@@ -346,7 +346,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updateSettings,
       addCurrency,
       updateNotifications,
-      replaceState,
+      importState,
       resetData,
     ],
   )

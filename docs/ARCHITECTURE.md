@@ -65,8 +65,8 @@ duplicating balance logic.
   `server/reference.ts`; the demo workspace comes from `server/seed-demo.ts`
   and is dated relative to today.
 - Vite proxies `/api` to `:9091` (`strictPort`, so it never silently moves
-  off 9090). Phases still to come: import / export / reset, analytics from
-  real rows, and the `fdb` launcher.
+  off 9090). Phases still to come: analytics from real rows, tests, and the
+  `fdb` launcher.
 
 ## State and data
 
@@ -76,7 +76,8 @@ duplicating balance logic.
   state, and shows a boot screen until it arrives (with a retry on failure).
   Mutations call the API and replace state with the returned bootstrap. Settings
   patches are optimistic and debounced, so typing a name does not fire a request
-  per key. `normalizeState()` fills settings defaults and keeps the currency
+  per key. Import, export and reset are server endpoints; import backs the
+  opening balances out of the transactions so a round-trip keeps balances. `normalizeState()` fills settings defaults and keeps the currency
   registry complete, so an older export imports cleanly. **Adding a settings
   field stays backwards compatible** — add it to `types.ts`, `data/seed.ts` and
   the server defaults.

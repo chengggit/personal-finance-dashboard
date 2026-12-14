@@ -63,7 +63,7 @@ const previewTheme = {
 } as const
 
 export default function Settings() {
-  const { state, updateSettings, updateNotifications, replaceState, resetData, notify } = useApp()
+  const { state, updateSettings, updateNotifications, importState, resetData, notify } = useApp()
   const { settings, accounts } = state
   const fileRef = useRef<HTMLInputElement>(null)
   const [resetOpen, setResetOpen] = useState(false)
@@ -108,7 +108,7 @@ export default function Settings() {
       ) {
         throw new Error('Invalid file')
       }
-      replaceState(parsed)
+      await importState(parsed)
       notify('Data imported')
     } catch {
       notify('Could not import this file', 'error')
@@ -123,7 +123,7 @@ export default function Settings() {
         actions={
           <span className="inline-flex h-10 items-center gap-[7px] px-2.5 text-xs whitespace-nowrap text-muted-foreground max-[760px]:h-auto max-[760px]:p-0">
             <span className="h-[5px] w-[5px] rounded-full bg-muted" aria-hidden />
-            Saved to this device
+            Saved locally
           </span>
         }
       />
@@ -409,9 +409,13 @@ export default function Settings() {
       <ConfirmDialog
         open={resetOpen}
         onClose={() => setResetOpen(false)}
-        onConfirm={() => {
-          resetData()
-          notify('Demo data restored')
+        onConfirm={async () => {
+          try {
+            await resetData()
+            notify('Demo data restored')
+          } catch (error) {
+            notify(error instanceof Error ? error.message : 'Could not reset the data.', 'error')
+          }
         }}
         title="Reset all demo data?"
         description="Your edits will be replaced by the original sample workspace. Export a copy first if you want to keep them."

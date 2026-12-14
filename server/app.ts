@@ -7,10 +7,11 @@ import { registerAccountRoutes } from './routes/accounts.ts'
 import { registerPlanRoutes } from './routes/plan.ts'
 import { registerTransactionRoutes } from './routes/transactions.ts'
 import { registerWorkspaceRoutes } from './routes/workspace.ts'
+import { registerDataRoutes } from './routes/data.ts'
 
 export function buildApp(options: { dbPath?: string } = {}) {
   const db = openDb(options.dbPath)
-  const app = Fastify({ logger: false })
+  const app = Fastify({ logger: false, bodyLimit: 10 * 1024 * 1024 })
 
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof HttpError) {
@@ -26,6 +27,7 @@ export function buildApp(options: { dbPath?: string } = {}) {
   registerAccountRoutes(app, db)
   registerPlanRoutes(app, db)
   registerWorkspaceRoutes(app, db)
+  registerDataRoutes(app, db)
 
   app.addHook('onClose', async () => {
     db.close()

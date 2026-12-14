@@ -1,4 +1,5 @@
 import type { Db } from './db.ts'
+import { DEFAULT_SETTINGS, seedReference } from './reference.ts'
 
 /**
  * Demo workspace for dev:demo and db:seed. Dates are relative to today so the
@@ -418,4 +419,40 @@ export function seedDemo(db: Db, options: { today?: Date } = {}) {
     db.exec('ROLLBACK')
     throw error
   }
+}
+
+/** Wipes the workspace and rebuilds the demo one, for Settings → Reset demo data. */
+export function resetToDemo(db: Db) {
+  db.exec('BEGIN')
+  try {
+    db.exec('DELETE FROM transactions')
+    db.exec('DELETE FROM budgets')
+    db.exec('DELETE FROM goals')
+    db.exec('DELETE FROM accounts')
+    db.exec('DELETE FROM categories')
+    // Settings references a currency, so point it at USD before pruning the
+    // registry.
+    db.prepare(
+      `UPDATE settings SET display_name = ?, currency = ?, theme = ?, date_format = ?,
+         number_locale = ?, default_account_id = NULL, start_page = ?, week_starts_on = ?,
+         notifications_json = ?
+       WHERE id = 1`,
+    ).run(
+      DEFAULT_SETTINGS.displayName,
+      DEFAULT_SETTINGS.currency,
+      DEFAULT_SETTINGS.theme,
+      DEFAULT_SETTINGS.dateFormat,
+      DEFAULT_SETTINGS.numberLocale,
+      DEFAULT_SETTINGS.startPage,
+      DEFAULT_SETTINGS.weekStartsOn,
+      JSON.stringify(DEFAULT_SETTINGS.notifications),
+    )
+    db.exec("DELETE FROM currencies WHERE code NOT IN ('USD', 'EUR')")
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+  seedReference(db)
+  seedDemo(db)
 }
