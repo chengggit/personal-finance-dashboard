@@ -1,9 +1,6 @@
 # Personal finance dashboard
 
-A calm, single-user finance workspace: a dashboard, transactions, budgets,
-savings goals, accounts and analytics in one place. The interface is monochrome
-— Instrument Sans for everything functional, Instrument Serif for titles and
-figures — with colour used only where it carries financial meaning.
+A minimal, modern, local finance dashboard that I vibecoded for personal use :)
 
 Everything runs on your machine. A local Fastify + SQLite API serves the app and
 stores the workspace in `data/`; there is no account, no bank connection and no
@@ -73,16 +70,17 @@ only shown in dev builds.
 | `npm run format:check`         | Prettier check (`npm run format` writes)     |
 | `npm run db:reset` / `db:seed` | Reset or seed `$DB_PATH` from the CLI        |
 
-To check the production bundle, build it and serve it through the same server
-`fdb` runs (Fastify serving `dist/` and `/api` together):
+To check the production bundle, build it and serve it through the same Fastify
+server `fdb` runs:
 
 ```bash
 npm run build
-npm run preview   # http://localhost:9090
+npm run preview          # http://localhost:9090
 ```
 
 `preview` runs `bin/fdb.mjs --no-open`, so it uses `data/finance.db` and stops
-with Ctrl+C. Pass another port with `npm run preview -- --port 9095`.
+with Ctrl+C. Another port: `npm run preview -- --port 9095`, or run the launcher
+directly with `node bin/fdb.mjs --port 9095 --no-open`.
 
 ## Docs
 
