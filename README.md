@@ -90,3 +90,7 @@ directly with `node bin/fdb.mjs --port 9095 --no-open`.
   tokens, radius/shadow/spacing scales, motion and component rules.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — stack, module layout, data
   flow, API, persistence and known gotchas.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

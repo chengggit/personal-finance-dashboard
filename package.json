@@ -68,5 +68,6 @@
   },
   "bin": {
     "fdb": "./bin/fdb.mjs"
-  }
+  },
+  "license": "MIT"
 }
