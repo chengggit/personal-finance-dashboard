@@ -23,8 +23,8 @@ import type {
   TransactionDraft,
 } from './types'
 import { seedState } from './data/seed'
-
-const STORAGE_KEY = 'finance-state-v1'
+import { fetchBootstrap } from './lib/api'
+import { BootScreen } from './components/BootScreen'
 
 type ToastTone = 'success' | 'error'
 interface Toast {
@@ -105,28 +105,6 @@ function normalizeState(parsed: AppState): AppState {
   return { ...seed, ...parsed, currencies, settings }
 }
 
-function loadState(): AppState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return cloneSeed()
-    const parsed = JSON.parse(raw) as AppState
-    if (
-      !parsed ||
-      !Array.isArray(parsed.transactions) ||
-      !Array.isArray(parsed.accounts) ||
-      !Array.isArray(parsed.categories) ||
-      !Array.isArray(parsed.budgets) ||
-      !Array.isArray(parsed.goals) ||
-      !parsed.settings
-    ) {
-      return cloneSeed()
-    }
-    return normalizeState(parsed)
-  } catch {
-    return cloneSeed()
-  }
-}
-
 function applyTransactionEffect(accounts: Account[], transaction: Transaction, direction: 1 | -1) {
   if (transaction.type === 'transfer') {
     return accounts.map((account) => {
@@ -153,16 +131,26 @@ const makeId = (prefix: string) =>
   `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>(loadState)
+  const [state, setState] = useState<AppState>(() => cloneSeed())
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
 
-  useEffect(() => {
+  const load = useCallback(async () => {
+    setStatus('loading')
+    setLoadError(null)
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-    } catch {
-      // Storage can be unavailable in private browsing; the prototype still works in memory.
+      setState(normalizeState(await fetchBootstrap()))
+      setStatus('ready')
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'The workspace API is not responding.')
+      setStatus('error')
     }
-  }, [state])
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -174,6 +162,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       document
         .querySelector('meta[name="theme-color"]')
         ?.setAttribute('content', useDark ? '#0a0b0d' : '#f6f7f9')
+      try {
+        // Cosmetic hint for the pre-paint script in index.html, not workspace data.
+        localStorage.setItem('finance-theme', useDark ? 'dark' : 'light')
+      } catch {
+        // Storage may be unavailable; the theme still applies for this session.
+      }
     }
     applyTheme()
     if (state.settings.theme === 'system') {
@@ -437,6 +431,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       resetData,
     ],
   )
+
+  if (status !== 'ready') {
+    return <BootScreen error={status === 'error' ? loadError : null} onRetry={() => void load()} />
+  }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }

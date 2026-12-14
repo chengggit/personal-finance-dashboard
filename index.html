@@ -12,11 +12,10 @@
     <title>Dashboard</title>
     <script>
       try {
-        var saved = JSON.parse(localStorage.getItem('finance-state-v1') || 'null')
-        var theme = (saved && saved.settings && saved.settings.theme) || 'system'
-        var dark =
-          theme === 'dark' ||
-          (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        var stored = localStorage.getItem('finance-theme')
+        var dark = stored
+          ? stored === 'dark'
+          : window.matchMedia('(prefers-color-scheme: dark)').matches
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
       } catch (error) {

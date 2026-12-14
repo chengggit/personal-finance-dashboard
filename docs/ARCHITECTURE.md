@@ -6,9 +6,11 @@ agreement (commands, verification, git) see [`../AGENTS.md`](../AGENTS.md).
 
 ## Stack
 
-Vite 7 + React 19 + TypeScript + Tailwind CSS v4 + Radix primitives. No backend:
-the app is a local-only prototype and state persists in `localStorage` under
-`finance-state-v1`. Router is `HashRouter` (`#/transactions`, `#/plan?tab=…`).
+Vite 7 + React 19 + TypeScript + Tailwind CSS v4 + Radix primitives, with a
+Node/Fastify API over SQLite. The app is single-user and local: it loads the
+workspace from `GET /api/bootstrap`; write endpoints are still being added, so
+edits live in memory until they land. Router is `HashRouter` (`#/transactions`,
+`#/plan?tab=…`).
 
 ## Layout
 
@@ -46,7 +48,8 @@ data/            local SQLite files (gitignored)
 
 ## Server (phase 1, additive)
 
-The frontend still reads `localStorage`; the API is being built alongside it.
+The read path now comes from the API. Writes still mutate memory only; the
+write endpoints are the next phase.
 
 - `server/` is a Fastify app on Node with the built-in `node:sqlite` driver.
   `GET /api/bootstrap` returns the workspace in the frontend's `AppState`
@@ -61,18 +64,22 @@ The frontend still reads `localStorage`; the API is being built alongside it.
   `server/reference.ts`; the demo workspace comes from `server/seed-demo.ts`
   and is dated relative to today.
 - Vite proxies `/api` to `:9091` (`strictPort`, so it never silently moves
-  off 9090). Phases still to come: the read path, write endpoints, import /
-  export, and removing the `localStorage` branch.
+  off 9090). Phases still to come: write endpoints, import / export, and the
+  final `fdb` launcher.
 
 ## State and data
 
 - `AppProvider` in `store.tsx` exposes state plus actions through `useApp()`.
   Components read state and call actions; they never mutate state directly.
-- Persistence: the whole `AppState` is written to `localStorage` on change.
-  `loadState()` validates the payload and then merges:
-  `settings: { ...seedState.settings, ...parsed.settings }`. **Adding a settings
-  field is backwards compatible** — add it to `types.ts` and `data/seed.ts` and
-  existing users pick up the default.
+- `AppProvider` fetches the workspace once on mount (`lib/api.ts`), keeps it in
+  state, and shows a boot screen until it arrives (with a retry on failure).
+  `normalizeState()` still fills settings defaults and keeps the currency
+  registry complete, so an older export imports cleanly. **Adding a settings
+  field stays backwards compatible** — add it to `types.ts`, `data/seed.ts` and
+  the server defaults.
+- The only browser storage left is `finance-theme`, a pre-paint hint so the
+  page does not flash the wrong theme before bootstrap. The old
+  `finance-state-v1` key is ignored.
 - The workspace has **one currency** (`settings.currency`). Amounts are stored
   and summed as-is — there is no conversion layer, FX rate or secondary
   currency. All derived numbers live in `lib/calc.ts`; formatting in

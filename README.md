@@ -5,9 +5,9 @@ A calm, modern personal finance workspace built as a frontend prototype.
 The app uses a near-white and near-black monochrome interface, generous spacing,
 rounded surfaces, and color only where it carries financial meaning. Instrument Sans
 handles the interface; Instrument Serif is reserved for page titles and prominent
-figures. There is no authentication or bank connection. The frontend is still
-local-first (`localStorage`), with a Fastify + SQLite backend being added; see
-`docs/ARCHITECTURE.md`.
+figures. There is no authentication or bank connection. The frontend loads the
+workspace from a local Fastify + SQLite API; write endpoints are being added, so
+edits are in memory for now. See `docs/ARCHITECTURE.md`.
 
 ## Run
 
