@@ -6,6 +6,8 @@ Everything runs on your machine. A local Fastify + SQLite API serves the app and
 stores the workspace in `data/`; there is no account, no bank connection and no
 cloud.
 
+![](./images/dashboard.png)
+
 ## Features
 
 - **Dashboard** — total balance, income and expenses, savings rate, spending
