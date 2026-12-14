@@ -530,7 +530,12 @@ export default function Analytics() {
                       {fmt.money(month.expenses)}
                     </td>
                     <td className="px-2.5 py-[14px] text-right align-middle tabular-nums group-hover:bg-[var(--surface-2)]">
-                      <span className={month.net >= 0 ? 'text-income' : 'text-expense'}>
+                      <span
+                        className={cn(
+                          month.net > 0 && 'text-income',
+                          month.net < 0 && 'text-expense',
+                        )}
+                      >
                         {fmt.signed(month.net)}
                       </span>
                     </td>
@@ -538,7 +543,10 @@ export default function Analytics() {
                       <div className="flex min-w-[130px] items-center gap-[9px]">
                         <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--surface-3)]">
                           <i
-                            className="block h-full rounded-[inherit] bg-income"
+                            className={cn(
+                              'block h-full rounded-[inherit]',
+                              month.rate > 0 ? 'bg-income' : 'bg-foreground',
+                            )}
                             style={{ width: `${Math.max(month.rate, 2)}%` }}
                           />
                         </span>
