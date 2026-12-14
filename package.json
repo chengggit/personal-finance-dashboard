@@ -17,7 +17,8 @@
     "dev:demo": "node scripts/dev.mjs --demo",
     "dev:empty": "node scripts/dev.mjs --empty",
     "db:reset": "tsx server/cli.ts reset",
-    "db:seed": "tsx server/cli.ts seed"
+    "db:seed": "tsx server/cli.ts seed",
+    "test": "tsx --test server/api.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.1",

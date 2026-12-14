@@ -22,6 +22,7 @@ npm run dev:web    # Vite alone
 npm run dev:api    # API alone
 npm run db:reset   # wipe $DB_PATH and re-migrate
 npm run db:seed    # demo seed into $DB_PATH
+npm run test       # API integration tests (in-memory SQLite)
 npm run build      # tsc -b && tsc -p tsconfig.server.json && vite build
 npm run preview    # production preview on 9090
 npm run lint       # eslint .
