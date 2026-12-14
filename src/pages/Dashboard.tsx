@@ -1,9 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { ArrowDownRight, ArrowUpRight, Plus } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Plus, Target } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { ContourLines } from '../components/ContourLines'
-import { Button, Card, Progress, Segmented } from '@/components/ui'
+import { Button, Card, EmptyState, Progress, Segmented } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { LineChart } from '../components/charts/LineChart'
 import { BalanceTrend } from '../components/charts/BalanceTrend'
@@ -602,7 +602,25 @@ export default function Dashboard() {
                 </Link>
               }
             />
-            <div className={cn(cardBodyClass, 'space-y-[18px]')}>
+            <div
+              className={cn(
+                cardBodyClass,
+                budgetRows.length ? 'space-y-[18px]' : 'flex flex-1 items-center justify-center',
+              )}
+            >
+              {budgetRows.length === 0 ? (
+                <EmptyState
+                  compact
+                  icon={Target}
+                  title="No budgets yet"
+                  description="Set monthly caps to keep an eye on categories."
+                  action={
+                    <Button asChild variant="outline" className="h-9 px-4 text-[12px] font-medium">
+                      <Link to="/plan?tab=budgets">Set a budget</Link>
+                    </Button>
+                  }
+                />
+              ) : null}
               {budgetRows.map((row) => {
                 const ratioPct = row.limit > 0 ? (row.spent / row.limit) * 100 : 0
                 const tone = ratioPct >= 100 ? 'danger' : ratioPct >= 85 ? 'warning' : 'neutral'

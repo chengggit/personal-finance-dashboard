@@ -1,13 +1,14 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, Download } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, PieChart } from 'lucide-react'
 import { PageHeader } from '../components/PageHeader'
-import { Button, Card, Segmented } from '@/components/ui'
+import { Button, Card, EmptyState, Segmented } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { SummaryStrip, type StatItem } from '../components/StatStrip'
 import { GroupedBarChart } from '../components/charts/BarChart'
 import { LineChart } from '../components/charts/LineChart'
 import { SpendingHeatmap } from '../components/charts/Heatmap'
 import { useApp } from '../store'
+import { useUI } from '../ui'
 import { useFormat } from '../lib/useFormat'
 import {
   cumulativeSpending,
@@ -66,6 +67,7 @@ export default function Analytics() {
     state: { transactions, categories, settings },
     notify,
   } = useApp()
+  const { openTransaction } = useUI()
   const fmt = useFormat()
   const [range, setRange] = useState<'6M' | '12M'>('12M')
   const [heatMonth, setHeatMonth] = useState(CURRENT_MONTH)
@@ -313,47 +315,71 @@ export default function Analytics() {
               subtitle={`${formatMonth(CURRENT_MONTH)} spending`}
               action={<span className={microClass}>{fmt.money(current.expenses)}</span>}
             />
-            <div className="px-6 pt-[17px] pb-6 min-[761px]:px-8 min-[761px]:pb-8">
-              <div className="flex flex-col gap-4">
-                {categoryRows.map((row) => {
-                  const share = current.expenses > 0 ? (row.amount / current.expenses) * 100 : 0
-                  return (
-                    <div key={row.categoryId}>
-                      <div className="mb-[7px] grid grid-cols-[minmax(0,1fr)_auto_40px] items-center gap-[9px] text-[12px]">
-                        <span className="flex items-center gap-[7px] overflow-hidden text-ellipsis whitespace-nowrap text-ink-2">
-                          <i
-                            className="h-[7px] w-[7px] flex-none rounded-full"
-                            style={{ background: row.category.color }}
+            <div
+              className={cn(
+                'px-6 pt-[17px] pb-6 min-[761px]:px-8 min-[761px]:pb-8',
+                categoryRows.length === 0 && 'flex flex-1 items-center justify-center',
+              )}
+            >
+              {categoryRows.length === 0 ? (
+                <EmptyState
+                  compact
+                  icon={PieChart}
+                  title="No spending this month"
+                  description="Category totals appear as soon as the month has expenses."
+                  action={
+                    <Button
+                      className="h-10 px-4 text-[12px] font-medium"
+                      onClick={() => openTransaction()}
+                    >
+                      Add transaction
+                    </Button>
+                  }
+                />
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {categoryRows.map((row) => {
+                    const share = current.expenses > 0 ? (row.amount / current.expenses) * 100 : 0
+                    return (
+                      <div key={row.categoryId}>
+                        <div className="mb-[7px] grid grid-cols-[minmax(0,1fr)_auto_40px] items-center gap-[9px] text-[12px]">
+                          <span className="flex items-center gap-[7px] overflow-hidden text-ellipsis whitespace-nowrap text-ink-2">
+                            <i
+                              className="h-[7px] w-[7px] flex-none rounded-full"
+                              style={{ background: row.category.color }}
+                            />
+                            {row.category.name}
+                          </span>
+                          <span className="text-xs font-medium text-ink-2 tabular-nums">
+                            {fmt.money(row.amount)}
+                          </span>
+                          <span className="text-right text-xs text-muted-foreground tabular-nums">
+                            {Math.round(share)}%
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-3)]">
+                          <span
+                            className="block h-full rounded-[inherit]"
+                            style={{
+                              width: `${Math.max(share, 2)}%`,
+                              background: row.category.color,
+                            }}
                           />
-                          {row.category.name}
-                        </span>
-                        <span className="text-xs font-medium text-ink-2 tabular-nums">
-                          {fmt.money(row.amount)}
-                        </span>
-                        <span className="text-right text-xs text-muted-foreground tabular-nums">
-                          {Math.round(share)}%
-                        </span>
+                        </div>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-3)]">
-                        <span
-                          className="block h-full rounded-[inherit]"
-                          style={{
-                            width: `${Math.max(share, 2)}%`,
-                            background: row.category.color,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
-            <CardFoot>
-              <span>Largest category</span>
-              <strong className="font-medium text-ink-2">
-                {categoryRows[0]?.category.name ?? '—'}
-              </strong>
-            </CardFoot>
+            {categoryRows.length > 0 ? (
+              <CardFoot>
+                <span>Largest category</span>
+                <strong className="font-medium text-ink-2">
+                  {categoryRows[0]?.category.name ?? '—'}
+                </strong>
+              </CardFoot>
+            ) : null}
           </Card>
         </div>
 
