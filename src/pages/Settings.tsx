@@ -67,6 +67,7 @@ export default function Settings() {
   const { settings, accounts } = state
   const fileRef = useRef<HTMLInputElement>(null)
   const [resetOpen, setResetOpen] = useState(false)
+  const showDemoTools = import.meta.env.DEV
 
   const preview = useMemo(() => {
     const date = formatDate(TODAY, settings.dateFormat)
@@ -383,19 +384,21 @@ export default function Settings() {
               Import JSON
             </Button>
           </SettingRow>
-          <SettingRow
-            title="Reset demo data"
-            description="Restore the sample accounts and transactions."
-          >
-            <Button
-              variant="ghost"
-              className={actionButtonClass}
-              onClick={() => setResetOpen(true)}
+          {showDemoTools ? (
+            <SettingRow
+              title="Reset demo data"
+              description="Restore the sample accounts and transactions."
             >
-              <RefreshCcw />
-              Reset data
-            </Button>
-          </SettingRow>
+              <Button
+                variant="ghost"
+                className={actionButtonClass}
+                onClick={() => setResetOpen(true)}
+              >
+                <RefreshCcw />
+                Reset data
+              </Button>
+            </SettingRow>
+          ) : null}
           <div className="mx-6 flex items-center gap-[7px] px-0 pt-3.5 pb-[18px] text-[12px] text-muted-foreground min-[761px]:mx-8">
             <Database size={14} strokeWidth={1.7} aria-hidden />
             <span>
@@ -406,21 +409,23 @@ export default function Settings() {
         </Card>
       </div>
 
-      <ConfirmDialog
-        open={resetOpen}
-        onClose={() => setResetOpen(false)}
-        onConfirm={async () => {
-          try {
-            await resetData()
-            notify('Demo data restored')
-          } catch (error) {
-            notify(error instanceof Error ? error.message : 'Could not reset the data.', 'error')
-          }
-        }}
-        title="Reset all demo data?"
-        description="Your edits will be replaced by the original sample workspace. Export a copy first if you want to keep them."
-        confirmLabel="Reset data"
-      />
+      {showDemoTools ? (
+        <ConfirmDialog
+          open={resetOpen}
+          onClose={() => setResetOpen(false)}
+          onConfirm={async () => {
+            try {
+              await resetData()
+              notify('Demo data restored')
+            } catch (error) {
+              notify(error instanceof Error ? error.message : 'Could not reset the data.', 'error')
+            }
+          }}
+          title="Reset all demo data?"
+          description="Your edits will be replaced by the original sample workspace. Export a copy first if you want to keep them."
+          confirmLabel="Reset data"
+        />
+      ) : null}
     </div>
   )
 }

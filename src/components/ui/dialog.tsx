@@ -28,7 +28,7 @@ export function Modal({
   onClose: () => void
   title: string
   description?: string
-  children: React.ReactNode
+  children?: React.ReactNode
   footer?: React.ReactNode
   size?: 'sm' | 'md' | 'lg'
   className?: string
@@ -84,9 +84,11 @@ export function Modal({
                 </Button>
               </DialogPrimitive.Close>
             </div>
-            <div className="flex-1 overflow-y-auto px-[18px] py-[18px] min-[761px]:px-[26px] min-[761px]:pt-6 min-[761px]:pb-[26px]">
-              {children}
-            </div>
+            {children !== undefined && children !== null ? (
+              <div className="flex-1 overflow-y-auto px-[18px] py-[18px] min-[761px]:px-[26px] min-[761px]:pt-6 min-[761px]:pb-[26px]">
+                {children}
+              </div>
+            ) : null}
             {footer ? (
               <div className="relative flex items-center justify-end gap-2.5 px-[18px] pt-[14px] pb-[calc(14px+env(safe-area-inset-bottom))] before:absolute before:top-0 before:right-[18px] before:left-[18px] before:h-px before:bg-border min-[761px]:px-[26px] min-[761px]:py-4 min-[761px]:before:right-[26px] min-[761px]:before:left-[26px]">
                 {footer}
@@ -141,10 +143,6 @@ export function ConfirmDialog({
           </Button>
         </>
       }
-    >
-      <p className="text-[12px] leading-[1.55] text-muted-foreground">
-        This action updates the demo data on this device.
-      </p>
-    </Modal>
+    />
   )
 }
