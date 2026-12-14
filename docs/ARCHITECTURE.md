@@ -8,8 +8,8 @@ agreement (commands, verification, git) see [`../AGENTS.md`](../AGENTS.md).
 
 Vite 7 + React 19 + TypeScript + Tailwind CSS v4 + Radix primitives, with a
 Node/Fastify API over SQLite. The app is single-user and local: it loads the
-workspace from `GET /api/bootstrap`; write endpoints are still being added, so
-edits live in memory until they land. Router is `HashRouter` (`#/transactions`,
+workspace from `GET /api/bootstrap`, and every edit is a request whose response
+returns the new bootstrap. Router is `HashRouter` (`#/transactions`,
 `#/plan?tab=…`).
 
 ## Layout
@@ -48,8 +48,9 @@ data/            local SQLite files (gitignored)
 
 ## Server (phase 1, additive)
 
-The read path now comes from the API. Writes still mutate memory only; the
-write endpoints are the next phase.
+Reads and writes both go through the API. Each mutation returns the full
+workspace, so the client replaces state with the server's version instead of
+duplicating balance logic.
 
 - `server/` is a Fastify app on Node with the built-in `node:sqlite` driver.
   `GET /api/bootstrap` returns the workspace in the frontend's `AppState`
@@ -64,8 +65,8 @@ write endpoints are the next phase.
   `server/reference.ts`; the demo workspace comes from `server/seed-demo.ts`
   and is dated relative to today.
 - Vite proxies `/api` to `:9091` (`strictPort`, so it never silently moves
-  off 9090). Phases still to come: write endpoints, import / export, and the
-  final `fdb` launcher.
+  off 9090). Phases still to come: import / export / reset, analytics from
+  real rows, and the `fdb` launcher.
 
 ## State and data
 
@@ -73,7 +74,9 @@ write endpoints are the next phase.
   Components read state and call actions; they never mutate state directly.
 - `AppProvider` fetches the workspace once on mount (`lib/api.ts`), keeps it in
   state, and shows a boot screen until it arrives (with a retry on failure).
-  `normalizeState()` still fills settings defaults and keeps the currency
+  Mutations call the API and replace state with the returned bootstrap. Settings
+  patches are optimistic and debounced, so typing a name does not fire a request
+  per key. `normalizeState()` fills settings defaults and keeps the currency
   registry complete, so an older export imports cleanly. **Adding a settings
   field stays backwards compatible** — add it to `types.ts`, `data/seed.ts` and
   the server defaults.

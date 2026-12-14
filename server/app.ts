@@ -2,14 +2,30 @@ import Fastify from 'fastify'
 
 import { buildBootstrap } from './bootstrap.ts'
 import { openDb } from './db.ts'
+import { HttpError } from './http.ts'
+import { registerAccountRoutes } from './routes/accounts.ts'
+import { registerPlanRoutes } from './routes/plan.ts'
+import { registerTransactionRoutes } from './routes/transactions.ts'
+import { registerWorkspaceRoutes } from './routes/workspace.ts'
 
-/** The API is additive in phase 1: the frontend still reads localStorage. */
 export function buildApp(options: { dbPath?: string } = {}) {
   const db = openDb(options.dbPath)
   const app = Fastify({ logger: false })
 
+  app.setErrorHandler((error, _request, reply) => {
+    if (error instanceof HttpError) {
+      return reply.status(error.status).send({ error: error.message })
+    }
+    console.error(error)
+    return reply.status(500).send({ error: 'Something went wrong.' })
+  })
+
   app.get('/api/health', () => ({ ok: true }))
   app.get('/api/bootstrap', () => buildBootstrap(db))
+  registerTransactionRoutes(app, db)
+  registerAccountRoutes(app, db)
+  registerPlanRoutes(app, db)
+  registerWorkspaceRoutes(app, db)
 
   app.addHook('onClose', async () => {
     db.close()

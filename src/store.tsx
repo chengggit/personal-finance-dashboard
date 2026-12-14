@@ -4,26 +4,22 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
 import type {
-  Account,
   AccountDraft,
   AppState,
-  Budget,
   BudgetDraft,
-  Category,
   CategoryDraft,
   CurrencyDef,
-  Goal,
   GoalDraft,
   Settings,
-  Transaction,
   TransactionDraft,
 } from './types'
 import { seedState } from './data/seed'
-import { fetchBootstrap } from './lib/api'
+import { api, fetchBootstrap, type SettingsPatch } from './lib/api'
 import { BootScreen } from './components/BootScreen'
 
 type ToastTone = 'success' | 'error'
@@ -54,7 +50,7 @@ interface AppContextValue {
   addCategory: (draft: CategoryDraft) => void
   updateCategory: (id: string, draft: CategoryDraft) => void
   deleteCategory: (id: string) => void
-  updateSettings: (patch: Partial<Settings>) => void
+  updateSettings: (patch: SettingsPatch) => void
   addCurrency: (currency: CurrencyDef) => void
   updateNotifications: (patch: Partial<Settings['notifications']>) => void
   replaceState: (next: AppState) => void
@@ -104,31 +100,6 @@ function normalizeState(parsed: AppState): AppState {
 
   return { ...seed, ...parsed, currencies, settings }
 }
-
-function applyTransactionEffect(accounts: Account[], transaction: Transaction, direction: 1 | -1) {
-  if (transaction.type === 'transfer') {
-    return accounts.map((account) => {
-      if (account.id === transaction.accountId) {
-        return { ...account, balance: account.balance - transaction.amount * direction }
-      }
-      if (account.id === transaction.toAccountId) {
-        return { ...account, balance: account.balance + transaction.amount * direction }
-      }
-      return account
-    })
-  }
-  return accounts.map((account) => {
-    if (account.id !== transaction.accountId) return account
-    const delta = transaction.amount
-    return {
-      ...account,
-      balance: account.balance + (transaction.type === 'income' ? delta : -delta) * direction,
-    }
-  })
-}
-
-const makeId = (prefix: string) =>
-  `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(() => cloneSeed())
@@ -183,189 +154,137 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const dismissToast = useCallback(() => setToast(null), [])
 
-  const addTransaction = useCallback((draft: TransactionDraft) => {
-    const transaction: Transaction = { ...draft, id: makeId('tx') }
-    setState((current) => ({
-      ...current,
-      transactions: [transaction, ...current.transactions],
-      accounts: applyTransactionEffect(current.accounts, transaction, 1),
-    }))
-  }, [])
+  /** Writes go to the API; its bootstrap response replaces local state. */
+  const runMutation = useCallback(
+    (request: Promise<AppState>) => {
+      request
+        .then((next) => setState(normalizeState(next)))
+        .catch((error) => {
+          notify(error instanceof Error ? error.message : 'The change was not saved.', 'error')
+        })
+    },
+    [notify],
+  )
 
-  const updateTransaction = useCallback((id: string, draft: TransactionDraft) => {
-    setState((current) => {
-      const previous = current.transactions.find((item) => item.id === id)
-      let accounts = current.accounts
-      if (previous) {
-        accounts = applyTransactionEffect(accounts, previous, -1)
-      }
-      const next: Transaction = { ...draft, id }
-      accounts = applyTransactionEffect(accounts, next, 1)
-      return {
+  const addTransaction = useCallback(
+    (draft: TransactionDraft) => runMutation(api.addTransaction(draft)),
+    [runMutation],
+  )
+
+  const updateTransaction = useCallback(
+    (id: string, draft: TransactionDraft) => runMutation(api.updateTransaction(id, draft)),
+    [runMutation],
+  )
+
+  const deleteTransaction = useCallback(
+    (id: string) => runMutation(api.deleteTransaction(id)),
+    [runMutation],
+  )
+
+  const addBudget = useCallback(
+    (draft: BudgetDraft) => runMutation(api.addBudget(draft)),
+    [runMutation],
+  )
+
+  const updateBudget = useCallback(
+    (id: string, draft: BudgetDraft) => runMutation(api.updateBudget(id, draft)),
+    [runMutation],
+  )
+
+  const deleteBudget = useCallback((id: string) => runMutation(api.deleteBudget(id)), [runMutation])
+
+  const addGoal = useCallback((draft: GoalDraft) => runMutation(api.addGoal(draft)), [runMutation])
+
+  const updateGoal = useCallback(
+    (id: string, draft: GoalDraft) => runMutation(api.updateGoal(id, draft)),
+    [runMutation],
+  )
+
+  const deleteGoal = useCallback((id: string) => runMutation(api.deleteGoal(id)), [runMutation])
+
+  const addToGoal = useCallback(
+    (id: string, amount: number) => runMutation(api.addToGoal(id, amount)),
+    [runMutation],
+  )
+
+  const addAccount = useCallback(
+    (draft: AccountDraft) => runMutation(api.addAccount(draft)),
+    [runMutation],
+  )
+
+  const updateAccount = useCallback(
+    (id: string, draft: AccountDraft) => runMutation(api.updateAccount(id, draft)),
+    [runMutation],
+  )
+
+  const deleteAccount = useCallback(
+    (id: string) => runMutation(api.deleteAccount(id)),
+    [runMutation],
+  )
+
+  const addCategory = useCallback(
+    (draft: CategoryDraft) => runMutation(api.addCategory(draft)),
+    [runMutation],
+  )
+
+  const updateCategory = useCallback(
+    (id: string, draft: CategoryDraft) => runMutation(api.updateCategory(id, draft)),
+    [runMutation],
+  )
+
+  const deleteCategory = useCallback(
+    (id: string) => runMutation(api.deleteCategory(id)),
+    [runMutation],
+  )
+
+  const settingsTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingSettings = useRef<SettingsPatch>({})
+
+  const flushSettings = useCallback(() => {
+    const patch = pendingSettings.current
+    pendingSettings.current = {}
+    if (!Object.keys(patch).length) return
+    api.updateSettings(patch).catch((error) => {
+      notify(error instanceof Error ? error.message : 'Settings were not saved.', 'error')
+    })
+  }, [notify])
+
+  const updateSettings = useCallback(
+    (patch: SettingsPatch) => {
+      setState((current) => ({
         ...current,
-        accounts,
-        transactions: current.transactions.map((item) => (item.id === id ? next : item)),
+        settings: {
+          ...current.settings,
+          ...patch,
+          notifications: patch.notifications
+            ? { ...current.settings.notifications, ...patch.notifications }
+            : current.settings.notifications,
+        },
+      }))
+
+      const pending = pendingSettings.current
+      pendingSettings.current = {
+        ...pending,
+        ...patch,
+        notifications: patch.notifications
+          ? { ...(pending.notifications ?? {}), ...patch.notifications }
+          : pending.notifications,
       }
-    })
-  }, [])
+      if (settingsTimer.current) clearTimeout(settingsTimer.current)
+      settingsTimer.current = setTimeout(flushSettings, 350)
+    },
+    [flushSettings],
+  )
 
-  const deleteTransaction = useCallback((id: string) => {
-    setState((current) => {
-      const previous = current.transactions.find((item) => item.id === id)
-      return {
-        ...current,
-        accounts: previous
-          ? applyTransactionEffect(current.accounts, previous, -1)
-          : current.accounts,
-        transactions: current.transactions.filter((item) => item.id !== id),
-      }
-    })
-  }, [])
+  const addCurrency = useCallback(
+    (currency: CurrencyDef) => runMutation(api.addCurrency(currency)),
+    [runMutation],
+  )
 
-  const addBudget = useCallback((draft: BudgetDraft) => {
-    const budget: Budget = { ...draft, id: makeId('budget') }
-    setState((current) => ({
-      ...current,
-      budgets: [...current.budgets, budget],
-    }))
-  }, [])
-
-  const updateBudget = useCallback((id: string, draft: BudgetDraft) => {
-    setState((current) => ({
-      ...current,
-      budgets: current.budgets.map((budget) => (budget.id === id ? { ...draft, id } : budget)),
-    }))
-  }, [])
-
-  const deleteBudget = useCallback((id: string) => {
-    setState((current) => ({
-      ...current,
-      budgets: current.budgets.filter((budget) => budget.id !== id),
-    }))
-  }, [])
-
-  const addGoal = useCallback((draft: GoalDraft) => {
-    const goal: Goal = { ...draft, id: makeId('goal') }
-    setState((current) => ({ ...current, goals: [...current.goals, goal] }))
-  }, [])
-
-  const updateGoal = useCallback((id: string, draft: GoalDraft) => {
-    setState((current) => ({
-      ...current,
-      goals: current.goals.map((goal) => (goal.id === id ? { ...draft, id } : goal)),
-    }))
-  }, [])
-
-  const deleteGoal = useCallback((id: string) => {
-    setState((current) => ({
-      ...current,
-      goals: current.goals.filter((goal) => goal.id !== id),
-    }))
-  }, [])
-
-  const addToGoal = useCallback((id: string, amountUSD: number) => {
-    setState((current) => ({
-      ...current,
-      goals: current.goals.map((goal) =>
-        goal.id === id
-          ? { ...goal, saved: Math.max(0, Math.min(goal.target, goal.saved + amountUSD)) }
-          : goal,
-      ),
-    }))
-  }, [])
-
-  const addAccount = useCallback((draft: AccountDraft) => {
-    const account: Account = { ...draft, id: makeId('acc') }
-    setState((current) => ({
-      ...current,
-      accounts: [...current.accounts, account],
-    }))
-  }, [])
-
-  const updateAccount = useCallback((id: string, draft: AccountDraft) => {
-    setState((current) => ({
-      ...current,
-      accounts: current.accounts.map((account) => (account.id === id ? { ...draft, id } : account)),
-    }))
-  }, [])
-
-  const deleteAccount = useCallback((id: string) => {
-    setState((current) => {
-      const fallback = current.accounts.find((account) => account.id !== id)
-      if (!fallback) return current
-      return {
-        ...current,
-        accounts: current.accounts.filter((account) => account.id !== id),
-        transactions: current.transactions.map((transaction) => ({
-          ...transaction,
-          accountId: transaction.accountId === id ? fallback.id : transaction.accountId,
-          toAccountId: transaction.toAccountId === id ? fallback.id : transaction.toAccountId,
-        })),
-      }
-    })
-  }, [])
-
-  const addCategory = useCallback((draft: CategoryDraft) => {
-    const category: Category = { ...draft, id: makeId('cat') }
-    setState((current) => ({
-      ...current,
-      categories: [...current.categories, category],
-    }))
-  }, [])
-
-  const updateCategory = useCallback((id: string, draft: CategoryDraft) => {
-    setState((current) => ({
-      ...current,
-      categories: current.categories.map((category) =>
-        category.id === id ? { ...draft, id } : category,
-      ),
-    }))
-  }, [])
-
-  const deleteCategory = useCallback((id: string) => {
-    setState((current) => {
-      const category = current.categories.find((item) => item.id === id)
-      if (!category) return current
-      const fallbackId = category.type === 'expense' ? 'cat-other-expense' : 'cat-other-income'
-      return {
-        ...current,
-        categories: current.categories.filter((item) => item.id !== id),
-        budgets: current.budgets.filter((budget) => budget.categoryId !== id),
-        transactions: current.transactions.map((transaction) =>
-          transaction.categoryId === id ? { ...transaction, categoryId: fallbackId } : transaction,
-        ),
-      }
-    })
-  }, [])
-
-  const updateSettings = useCallback((patch: Partial<Settings>) => {
-    setState((current) => ({
-      ...current,
-      settings: { ...current.settings, ...patch },
-    }))
-  }, [])
-
-  const addCurrency = useCallback((currency: CurrencyDef) => {
-    setState((current) => {
-      const exists = current.currencies.some((item) => item.code === currency.code)
-      const currencies = exists
-        ? current.currencies.map((item) =>
-            item.code === currency.code ? { ...item, ...currency } : item,
-          )
-        : [...current.currencies, currency]
-      return { ...current, currencies }
-    })
-  }, [])
-
-  const updateNotifications = useCallback((patch: Partial<Settings['notifications']>) => {
-    setState((current) => ({
-      ...current,
-      settings: {
-        ...current.settings,
-        notifications: { ...current.settings.notifications, ...patch },
-      },
-    }))
-  }, [])
+  const updateNotifications = useCallback(
+    (patch: Partial<Settings['notifications']>) => updateSettings({ notifications: patch }),
+    [updateSettings],
+  )
 
   const replaceState = useCallback((next: AppState) => {
     setState(normalizeState(next))
