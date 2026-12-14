@@ -10,6 +10,8 @@ const toneFill = {
   danger: 'bg-expense',
   light: 'bg-[var(--panel-fill)]',
   ink: 'bg-foreground',
+  // For bars sitting on an inverted (ink) surface: follows the text colour.
+  inverse: 'bg-background',
 } as const
 
 /**
@@ -45,7 +47,9 @@ export function Progress({
         // look thicker than grey ones despite identical heights.
         tone === 'light'
           ? 'bg-[var(--panel-track)]'
-          : 'bg-[color-mix(in_srgb,var(--ink)_18%,var(--surface))]',
+          : tone === 'inverse'
+            ? 'bg-background/20'
+            : 'bg-[color-mix(in_srgb,var(--ink)_18%,var(--surface))]',
         height === 'sm' ? 'h-[6px]' : 'h-2',
         className,
       )}

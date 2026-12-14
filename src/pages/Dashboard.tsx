@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { ArrowDownRight, ArrowUpRight, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
+import { ContourLines } from '../components/ContourLines'
 import { Button, Card, Progress, Segmented } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { LineChart } from '../components/charts/LineChart'
@@ -78,7 +79,7 @@ function CardHeadRow({
 
 export default function Dashboard() {
   const {
-    state: { transactions, budgets, accounts, categories, settings },
+    state: { transactions, budgets, accounts, categories, goals, settings },
   } = useApp()
   const { openTransaction } = useUI()
   const fmt = useFormat()
@@ -89,6 +90,22 @@ export default function Dashboard() {
   const previous = totalsForMonth(transactions, PREV_MONTH)
   const budget = budgetStats(budgets, transactions, CURRENT_MONTH)
   const accountTotal = accountsTotal(accounts)
+  // Nearest deadline first, funded goals last, and only the three that fit the
+  // strip; anything beyond stays a click away in the Savings section.
+  const bannerGoals = [...goals]
+    .sort((a, b) => {
+      const doneA = a.saved >= a.target ? 1 : 0
+      const doneB = b.saved >= b.target ? 1 : 0
+      return doneA - doneB || a.targetDate.localeCompare(b.targetDate)
+    })
+    .slice(0, 3)
+  // The banner summarises exactly the goals it lists, so its numbers always
+  // reconcile with the bars beside them.
+  const goalsSaved = bannerGoals.reduce((sum, goal) => sum + goal.saved, 0)
+  const goalsTarget = bannerGoals.reduce((sum, goal) => sum + goal.target, 0)
+  const goalsProgress = goalsTarget > 0 ? goalsSaved / goalsTarget : 0
+  const activeGoals = bannerGoals.filter((goal) => goal.saved < goal.target).length
+  const hiddenGoals = goals.length - bannerGoals.length
   const balanceTrend = [0.78, 0.815, 0.84, 0.89, 0.94, 1].map((factor) => accountTotal * factor)
   const currentTx = monthTransactions(transactions, CURRENT_MONTH)
   const expenseCount = currentTx.filter((tx) => tx.type === 'expense').length
@@ -259,37 +276,7 @@ export default function Dashboard() {
                   'radial-gradient(ellipse at 78% 120%, var(--hero-glow) 0%, transparent 55%), radial-gradient(ellipse at 12% -20%, var(--hero-glow-2) 0%, transparent 44%)',
               }}
             />
-            <svg
-              className="pointer-events-none absolute inset-0 h-full w-full opacity-50"
-              viewBox="0 0 1200 280"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M -20 60 C 320 0 760 5 1240 45"
-                fill="none"
-                stroke="var(--hero-line)"
-                strokeWidth={1}
-              />
-              <path
-                d="M 610 -20 C 770 40 990 70 1240 80"
-                fill="none"
-                stroke="var(--hero-line)"
-                strokeWidth={1}
-              />
-              <path
-                d="M -20 215 C 320 185 760 140 1240 95"
-                fill="none"
-                stroke="var(--hero-line)"
-                strokeWidth={1}
-              />
-              <path
-                d="M 700 -20 C 860 70 1060 105 1240 115"
-                fill="none"
-                stroke="var(--hero-line)"
-                strokeWidth={1}
-              />
-            </svg>
+            <ContourLines className="text-[var(--hero-line)] opacity-50" />
 
             <div className="relative z-10 text-sm font-medium text-[var(--hero-muted)]">
               Total balance
@@ -652,6 +639,81 @@ export default function Dashboard() {
           </Card>
         </aside>
       </div>
+
+      {goals.length > 0 ? (
+        <section
+          aria-label="Savings goals overview"
+          className="relative mt-[18px] overflow-hidden rounded-[20px] bg-foreground px-6 py-6 text-background min-[761px]:mt-6 min-[761px]:px-8 min-[761px]:py-7"
+        >
+          <ContourLines className="text-background/10" />
+
+          <div className="relative flex items-center justify-between gap-4">
+            <span className="font-sans text-xs font-medium tracking-[0.08em] text-background/60 uppercase">
+              Savings goals
+            </span>
+            <Link
+              to="/plan?tab=savings"
+              className="inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap text-background/75 no-underline transition-colors hover:text-background"
+            >
+              View savings <ArrowUpRight size={13} strokeWidth={1.8} aria-hidden />
+            </Link>
+          </div>
+
+          <div className="relative mt-4 flex flex-col gap-6 min-[1181px]:flex-row min-[1181px]:items-end min-[1181px]:justify-between min-[1181px]:gap-12">
+            <div className="min-w-0 min-[1181px]:w-[300px] min-[1181px]:flex-none">
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <strong className="font-serif text-[32px] leading-[1.05] font-normal tracking-[-0.018em] tabular-nums">
+                  {fmt.money(goalsSaved)}
+                </strong>
+                <span className="text-sm text-background/65 tabular-nums">
+                  of {fmt.money(goalsTarget)}
+                </span>
+              </p>
+              <Progress
+                value={goalsProgress}
+                tone="inverse"
+                height="sm"
+                label="Overall savings progress"
+                className="mt-3"
+              />
+              <span className="mt-2 block text-xs text-background/60 tabular-nums">
+                {Math.round(goalsProgress * 100)}% funded ·{' '}
+                {hiddenGoals > 0
+                  ? `+${hiddenGoals} more ${hiddenGoals === 1 ? 'goal' : 'goals'}`
+                  : `${activeGoals} ${activeGoals === 1 ? 'goal' : 'goals'} in progress`}
+              </span>
+            </div>
+
+            <div className="grid min-w-0 flex-1 grid-cols-1 gap-x-8 gap-y-4 min-[561px]:grid-cols-3">
+              {bannerGoals.map((goal) => {
+                const goalProgress = goal.target > 0 ? goal.saved / goal.target : 0
+                return (
+                  <div className="min-w-0" key={goal.id}>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="truncate text-sm font-medium text-background">
+                        {goal.name}
+                      </span>
+                      <span className="flex-none text-xs text-background/60 tabular-nums">
+                        {Math.round(goalProgress * 100)}%
+                      </span>
+                    </div>
+                    <Progress
+                      value={goalProgress}
+                      tone="inverse"
+                      height="sm"
+                      label={`${goal.name} progress`}
+                      className="mt-2"
+                    />
+                    <span className="mt-1.5 block truncate text-xs text-background/60 tabular-nums">
+                      {fmt.money(goal.saved)} of {fmt.money(goal.target)}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+      ) : null}
     </div>
   )
 }
