@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Database, Download, Moon, Monitor, RefreshCcw, Sun, Upload } from 'lucide-react'
 import { PageHeader } from '../components/PageHeader'
+import { CurrencySelect } from '../components/CurrencySelect'
 import { Button, Card, Input, Segmented, Select, Switch, ConfirmDialog } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
 import { useApp } from '../store'
-import { TODAY, formatCurrency, formatDate, fromUSD } from '../lib/format'
-import type { AppState, Currency, DateFormat, NumberLocale, ThemeMode } from '../types'
+import { TODAY, currencySymbol, formatCurrency, formatDate } from '../lib/format'
+import type { AppState, DateFormat, NumberLocale, ThemeMode } from '../types'
 
 const themeOptions: Array<{
   value: ThemeMode
@@ -69,15 +70,12 @@ export default function Settings() {
 
   const preview = useMemo(() => {
     const date = formatDate(TODAY, settings.dateFormat)
-    const amount = formatCurrency(
-      fromUSD(3288.72, settings.primaryCurrency),
-      settings.primaryCurrency,
-      {
-        locale: settings.numberLocale,
-      },
-    )
+    const amount = formatCurrency(3288.72, settings.currency, {
+      locale: settings.numberLocale,
+      symbol: currencySymbol(settings.currency, state.currencies),
+    })
     return `${date} · ${amount}`
-  }, [settings])
+  }, [settings, state.currencies])
 
   const exportData = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], {
@@ -117,18 +115,6 @@ export default function Settings() {
     }
   }
 
-  const changePrimary = (currency: Currency) => {
-    updateSettings({
-      primaryCurrency: currency,
-      secondaryCurrency:
-        settings.secondaryCurrency === currency
-          ? currency === 'USD'
-            ? 'EUR'
-            : 'USD'
-          : settings.secondaryCurrency,
-    })
-  }
-
   return (
     <div className="settings-page mx-auto w-full max-w-[1500px] [animation:page-in_0.24s_ease_both] px-[18px] pt-[18px] pb-14 min-[761px]:px-[30px] min-[761px]:pt-5 min-[761px]:pb-[72px] min-[901px]:pt-[28px] min-[1281px]:px-9 min-[1281px]:pt-[30px] min-[1281px]:pb-20">
       <PageHeader
@@ -144,7 +130,10 @@ export default function Settings() {
 
       <div className="flex max-w-[1000px] flex-col gap-4 min-[761px]:gap-5">
         <Card className="rounded-[20px]">
-          <GroupHead title="Profile" description="How you're addressed on the dashboard." />
+          <GroupHead
+            title="Workspace"
+            description="Your name and the currency every amount is shown in."
+          />
           <SettingRow title="Your name" description="Used in the dashboard greeting.">
             <Input
               aria-label="Your name"
@@ -155,57 +144,16 @@ export default function Settings() {
               className={cn('max-[760px]:w-full min-[761px]:min-w-[220px]')}
             />
           </SettingRow>
-        </Card>
-
-        <Card className="rounded-[20px]">
-          <GroupHead
-            title="Currencies"
-            description="Choose how aggregate amounts are displayed across the app."
-          />
-          <SettingRow title="Primary currency" description="Used for totals, budgets, and reports.">
-            <Select
-              aria-label="Primary currency"
-              className={selectClass}
-              value={settings.primaryCurrency}
-              onChange={(event) => changePrimary(event.target.value as Currency)}
-              options={[
-                { value: 'USD', label: 'USD — US dollar' },
-                { value: 'EUR', label: 'EUR — Euro' },
-              ]}
-            />
-          </SettingRow>
           <SettingRow
-            title="Secondary currency"
-            description="Shown as a conversion beside balances."
+            title="Currency"
+            description="Used for accounts, transactions, totals and reports."
           >
-            <Select
-              aria-label="Secondary currency"
+            <CurrencySelect
+              ariaLabel="Currency"
               className={selectClass}
-              value={settings.secondaryCurrency}
-              onChange={(event) =>
-                updateSettings({
-                  secondaryCurrency: event.target.value as Currency,
-                })
-              }
-              options={[
-                {
-                  value: 'USD',
-                  label: 'USD — US dollar',
-                  disabled: settings.primaryCurrency === 'USD',
-                },
-                {
-                  value: 'EUR',
-                  label: 'EUR — Euro',
-                  disabled: settings.primaryCurrency === 'EUR',
-                },
-              ]}
+              value={settings.currency}
+              onChange={(code) => code && updateSettings({ currency: code })}
             />
-          </SettingRow>
-          <SettingRow
-            title="Indicative exchange rate"
-            description="Used only for conversions in this prototype."
-          >
-            <div className="text-xs font-medium text-ink-2 tabular-nums">1 USD = 0.92 EUR</div>
           </SettingRow>
         </Card>
 
@@ -339,7 +287,7 @@ export default function Settings() {
               onChange={(event) => updateSettings({ defaultAccountId: event.target.value })}
               options={accounts.map((account) => ({
                 value: account.id,
-                label: `${account.name} · ${account.currency}`,
+                label: account.name,
               }))}
             />
           </SettingRow>

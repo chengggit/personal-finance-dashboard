@@ -3,12 +3,17 @@ import type {
   AppState,
   Budget,
   Category,
+  CurrencyDef,
   Goal,
   Settings,
   Transaction,
   TxType,
-  Currency,
 } from '../types'
+
+const currencies: CurrencyDef[] = [
+  { code: 'USD', name: 'US dollar', symbol: '$' },
+  { code: 'EUR', name: 'Euro', symbol: '€' },
+]
 
 const categories: Category[] = [
   { id: 'cat-housing', name: 'Housing', type: 'expense', icon: 'Home', color: '#3A404A' },
@@ -67,7 +72,6 @@ const accounts: Account[] = [
     id: 'acc-cash',
     name: 'Cash',
     kind: 'Cash',
-    currency: 'USD',
     balance: 860,
     color: '#8F97A3',
   },
@@ -75,7 +79,6 @@ const accounts: Account[] = [
     id: 'acc-chase',
     name: 'Chase',
     kind: 'Checking',
-    currency: 'USD',
     balance: 12480.5,
     last4: '4821',
     color: '#3A404A',
@@ -84,7 +87,6 @@ const accounts: Account[] = [
     id: 'acc-bofa',
     name: 'Bank of America',
     kind: 'Savings',
-    currency: 'EUR',
     balance: 6400,
     last4: '7104',
     color: '#5F6772',
@@ -93,7 +95,6 @@ const accounts: Account[] = [
     id: 'acc-binance',
     name: 'Binance',
     kind: 'Crypto',
-    currency: 'USD',
     balance: 4568.7,
     last4: 'Spot',
     color: '#B6BDC6',
@@ -110,7 +111,6 @@ function tx(
   accountId: string,
   note?: string,
   options: {
-    currency?: Currency
     toAccountId?: string
   } = {},
 ): Transaction {
@@ -121,7 +121,6 @@ function tx(
     date,
     description,
     amount,
-    currency: options.currency ?? 'USD',
     categoryId,
     accountId,
     toAccountId: options.toAccountId,
@@ -165,16 +164,7 @@ const transactions: Transaction[] = [
     'Monthly subscription',
   ),
   tx('2026-12-05', "Trader Joe's", 112.75, 'expense', 'cat-groceries', 'acc-chase'),
-  tx(
-    '2026-12-05',
-    'Interest earned',
-    140,
-    'income',
-    'cat-interest',
-    'acc-bofa',
-    'Savings account',
-    { currency: 'EUR' },
-  ),
+  tx('2026-12-05', 'Interest earned', 140, 'income', 'cat-interest', 'acc-bofa', 'Savings account'),
   tx(
     '2026-12-06',
     'Dinner at The Local Table',
@@ -340,8 +330,7 @@ const goals: Goal[] = [
 
 const settings: Settings = {
   displayName: 'Alex',
-  primaryCurrency: 'USD',
-  secondaryCurrency: 'EUR',
+  currency: 'USD',
   theme: 'system',
   dateFormat: 'd MMM yyyy',
   numberLocale: 'en-US',
@@ -356,6 +345,7 @@ const settings: Settings = {
 }
 
 export const seedState: AppState = {
+  currencies,
   transactions,
   budgets,
   goals,

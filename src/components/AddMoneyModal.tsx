@@ -31,7 +31,7 @@ export function AddMoneyModal({
   const Icon = iconFor(goal.icon)
   const remaining = Math.max(0, goal.target - goal.saved)
   const progress = goal.target > 0 ? goal.saved / goal.target : 0
-  const quickAmounts = fmt.currencyCode === 'USD' ? [50, 100, 250] : [100000, 500000, 1000000]
+  const quickAmounts = [50, 100, 250]
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -40,16 +40,16 @@ export function AddMoneyModal({
       setError('Enter an amount. Use a negative value to withdraw.')
       return
     }
-    if (value < 0 && Math.abs(value) > fmt.toDisplay(goal.saved)) {
+    if (value < 0 && Math.abs(value) > goal.saved) {
       setError(`You can withdraw up to ${fmt.money(goal.saved)}.`)
       return
     }
-    const usd = fmt.fromDisplay(value)
-    addToGoal(goal.id, usd)
-    if (usd < 0) {
-      notify(`${fmt.money(Math.abs(usd))} withdrawn from ${goal.name}`)
+    const nextSaved = value
+    addToGoal(goal.id, nextSaved)
+    if (nextSaved < 0) {
+      notify(`${fmt.money(Math.abs(nextSaved))} withdrawn from ${goal.name}`)
     } else {
-      notify(`${fmt.money(Math.min(usd, remaining))} added to ${goal.name}`)
+      notify(`${fmt.money(Math.min(nextSaved, remaining))} added to ${goal.name}`)
     }
     onClose()
   }
@@ -103,7 +103,7 @@ export function AddMoneyModal({
               data-autofocus
               type="number"
               inputMode="decimal"
-              step={fmt.currencyCode === 'USD' ? '0.01' : '1'}
+              step="0.01"
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
               placeholder="e.g. 250 or -100"
@@ -119,13 +119,13 @@ export function AddMoneyModal({
                 onClick={() => setAmount(String(value))}
               >
                 <ArrowDownToLine size={13} strokeWidth={1.8} aria-hidden />
-                {fmt.native(value, fmt.currencyCode)}
+                {fmt.money(value)}
               </button>
             ))}
             <button
               type="button"
               className="inline-flex h-[34px] items-center gap-[5px] rounded-[10px] border border-border bg-card px-[11px] text-[12px] font-medium text-ink-2 transition-colors hover:border-[var(--accent)] hover:bg-card hover:text-[var(--accent)]"
-              onClick={() => setAmount(String(Number(fmt.toDisplay(remaining).toFixed(2))))}
+              onClick={() => setAmount(String(Number(remaining.toFixed(2))))}
             >
               Full amount
             </button>

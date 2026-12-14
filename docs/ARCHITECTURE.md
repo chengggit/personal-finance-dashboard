@@ -50,10 +50,16 @@ src/
   `settings: { ...seedState.settings, ...parsed.settings }`. **Adding a settings
   field is backwards compatible** — add it to `types.ts` and `data/seed.ts` and
   existing users pick up the default.
-- Transactions store their native amount and currency; the store converts to USD
-  internally (`toUSD`/`fromUSD`) and display formatting re-applies the user's
-  primary currency. All derived numbers live in `lib/calc.ts`; formatting in
+- The workspace has **one currency** (`settings.currency`). Amounts are stored
+  and summed as-is — there is no conversion layer, FX rate or secondary
+  currency. All derived numbers live in `lib/calc.ts`; formatting in
   `lib/format.ts` and the `useFormat()` hook.
+- `Currency` is a string and `state.currencies` holds `{ code, name, symbol? }`
+  definitions. Seeded with USD and EUR; the Custom… entry in `CurrencySelect`
+  adds more. Formatting uses the symbol, or the code when the symbol is blank,
+  so non-ISO codes work. `normalizeState()` keeps the chosen currency in the
+  registry when an older workspace is loaded or imported, and migrates the old
+  `primaryCurrency` setting.
 - `updateSettings(patch)` is the single path for preference changes, so
   persistence, theme handling and greetings stay in sync automatically.
 
@@ -81,6 +87,8 @@ src/
   target their form with `form="…-form"`.
 - Every interactive control needs an accessible name (`aria-label` when there is
   no visible label) and keyboard behaviour (Radix provides focus management).
+- Currency pickers use `CurrencySelect`, never a hard-coded option list; it
+  carries the Custom… dialog that writes a new definition to the store.
 - Empty states use `EmptyState`; confirmations use `ConfirmDialog`; row actions
   use `ActionMenu`.
 - Charts are custom SVG. They receive formatters (`formatValue`,

@@ -1,14 +1,14 @@
 import type { Transaction } from '../types'
-import { daysInMonth, monthOf, toUSD } from './format'
+import { daysInMonth, monthOf } from './format'
 
-export const transactionUSD = (tx: Transaction) => toUSD(tx.amount, tx.currency)
+export const transactionAmount = (tx: Transaction) => tx.amount
 
 export function totalsFor(transactions: Transaction[]) {
   let income = 0
   let expenses = 0
   for (const tx of transactions) {
-    if (tx.type === 'income') income += transactionUSD(tx)
-    if (tx.type === 'expense') expenses += transactionUSD(tx)
+    if (tx.type === 'income') income += transactionAmount(tx)
+    if (tx.type === 'expense') expenses += transactionAmount(tx)
   }
   return { income, expenses, net: income - expenses }
 }
@@ -21,7 +21,7 @@ export function monthTransactions(transactions: Transaction[], month: string) {
   return transactions.filter((tx) => monthOf(tx.date) === month)
 }
 
-export function categorySpendUSD(transactions: Transaction[], categoryId: string, month?: string) {
+export function categorySpend(transactions: Transaction[], categoryId: string, month?: string) {
   return transactions
     .filter(
       (tx) =>
@@ -29,10 +29,10 @@ export function categorySpendUSD(transactions: Transaction[], categoryId: string
         tx.categoryId === categoryId &&
         (!month || monthOf(tx.date) === month),
     )
-    .reduce((sum, tx) => sum + transactionUSD(tx), 0)
+    .reduce((sum, tx) => sum + transactionAmount(tx), 0)
 }
 
-export function categoryIncomeUSD(transactions: Transaction[], categoryId: string, month?: string) {
+export function categoryIncome(transactions: Transaction[], categoryId: string, month?: string) {
   return transactions
     .filter(
       (tx) =>
@@ -40,7 +40,7 @@ export function categoryIncomeUSD(transactions: Transaction[], categoryId: strin
         tx.categoryId === categoryId &&
         (!month || monthOf(tx.date) === month),
     )
-    .reduce((sum, tx) => sum + transactionUSD(tx), 0)
+    .reduce((sum, tx) => sum + transactionAmount(tx), 0)
 }
 
 export interface BudgetStat {
@@ -60,7 +60,7 @@ export function budgetStats(
   const rows: BudgetStat[] = budgets
     .filter((budget) => budget.month === month)
     .map((budget) => {
-      const spent = categorySpendUSD(transactions, budget.categoryId, month)
+      const spent = categorySpend(transactions, budget.categoryId, month)
       return {
         budgetId: budget.id,
         categoryId: budget.categoryId,
@@ -82,7 +82,7 @@ export function spendingByCategory(transactions: Transaction[], month: string) {
   const totals = new Map<string, number>()
   for (const tx of transactions) {
     if (tx.type !== 'expense' || monthOf(tx.date) !== month) continue
-    totals.set(tx.categoryId, (totals.get(tx.categoryId) ?? 0) + transactionUSD(tx))
+    totals.set(tx.categoryId, (totals.get(tx.categoryId) ?? 0) + transactionAmount(tx))
   }
   return [...totals.entries()]
     .map(([categoryId, amount]) => ({ categoryId, amount }))
@@ -95,7 +95,7 @@ export function dailySpending(transactions: Transaction[], month: string) {
     if (tx.type !== 'expense' || monthOf(tx.date) !== month) continue
     const day = Number(tx.date.slice(8, 10))
     const current = days.get(day) ?? { amount: 0, count: 0 }
-    current.amount += transactionUSD(tx)
+    current.amount += transactionAmount(tx)
     current.count += 1
     days.set(day, current)
   }
@@ -117,8 +117,8 @@ export function cumulativeSpending(
   return values
 }
 
-export function accountsTotalUSD(accounts: { balance: number; currency: 'USD' | 'EUR' }[]) {
-  return accounts.reduce((sum, account) => sum + toUSD(account.balance, account.currency), 0)
+export function accountsTotal(accounts: { balance: number }[]) {
+  return accounts.reduce((sum, account) => sum + account.balance, 0)
 }
 
 export function transactionCountForAccount(transactions: Transaction[], accountId: string) {

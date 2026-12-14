@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useApp } from '../store'
-import type { Account, AccountKind, Currency } from '../types'
+import type { Account, AccountKind } from '../types'
 import { Button, Field, Input, Modal, Select } from '@/components/ui'
 
 const KIND_COLORS: Record<AccountKind, string> = {
@@ -23,7 +23,6 @@ export function AccountModal({
   const { addAccount, updateAccount, notify } = useApp()
   const [name, setName] = useState('')
   const [kind, setKind] = useState<AccountKind>('Checking')
-  const [currency, setCurrency] = useState<Currency>('USD')
   const [balance, setBalance] = useState('')
   const [last4, setLast4] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -34,13 +33,11 @@ export function AccountModal({
     if (account) {
       setName(account.name)
       setKind(account.kind)
-      setCurrency(account.currency)
       setBalance(String(account.balance))
       setLast4(account.last4 ?? '')
     } else {
       setName('')
       setKind('Checking')
-      setCurrency('USD')
       setBalance('')
       setLast4('')
     }
@@ -60,7 +57,6 @@ export function AccountModal({
     const payload = {
       name: name.trim(),
       kind,
-      currency,
       balance: balanceValue,
       last4: last4.trim() || undefined,
       color: KIND_COLORS[kind],
@@ -107,43 +103,27 @@ export function AccountModal({
             aria-invalid={Boolean(error)}
           />
         </Field>
+        <Field label="Account type" htmlFor="account-kind">
+          <Select
+            id="account-kind"
+            value={kind}
+            onChange={(event) => setKind(event.target.value as AccountKind)}
+            options={[
+              { value: 'Cash', label: 'Cash' },
+              { value: 'Checking', label: 'Checking' },
+              { value: 'Savings', label: 'Savings' },
+              { value: 'Investment', label: 'Investment' },
+              { value: 'Crypto', label: 'Crypto' },
+            ]}
+          />
+        </Field>
         <div className="grid grid-cols-1 gap-4 min-[761px]:grid-cols-2">
-          <Field label="Account type" htmlFor="account-kind">
-            <Select
-              id="account-kind"
-              value={kind}
-              onChange={(event) => setKind(event.target.value as AccountKind)}
-              options={[
-                { value: 'Cash', label: 'Cash' },
-                { value: 'Checking', label: 'Checking' },
-                { value: 'Savings', label: 'Savings' },
-                { value: 'Investment', label: 'Investment' },
-                { value: 'Crypto', label: 'Crypto' },
-              ]}
-            />
-          </Field>
-          <Field label="Currency" htmlFor="account-currency">
-            <Select
-              id="account-currency"
-              value={currency}
-              onChange={(event) => setCurrency(event.target.value as Currency)}
-              options={[
-                { value: 'USD', label: 'USD — US dollar' },
-                { value: 'EUR', label: 'EUR — Euro' },
-              ]}
-            />
-          </Field>
-        </div>
-        <div className="grid grid-cols-1 gap-4 min-[761px]:grid-cols-2">
-          <Field
-            label={`${account ? 'Current' : 'Opening'} balance (${currency})`}
-            htmlFor="account-balance"
-          >
+          <Field label={`${account ? 'Current' : 'Opening'} balance`} htmlFor="account-balance">
             <Input
               id="account-balance"
               type="number"
               inputMode="decimal"
-              step={currency === 'USD' ? '0.01' : '1'}
+              step="0.01"
               value={balance}
               onChange={(event) => setBalance(event.target.value)}
               placeholder="0.00"

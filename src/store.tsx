@@ -15,6 +15,7 @@ import type {
   BudgetDraft,
   Category,
   CategoryDraft,
+  CurrencyDef,
   Goal,
   GoalDraft,
   Settings,
@@ -22,7 +23,6 @@ import type {
   TransactionDraft,
 } from './types'
 import { seedState } from './data/seed'
-import { fromUSD, toUSD } from './lib/format'
 
 const STORAGE_KEY = 'finance-state-v1'
 
@@ -55,6 +55,7 @@ interface AppContextValue {
   updateCategory: (id: string, draft: CategoryDraft) => void
   deleteCategory: (id: string) => void
   updateSettings: (patch: Partial<Settings>) => void
+  addCurrency: (currency: CurrencyDef) => void
   updateNotifications: (patch: Partial<Settings['notifications']>) => void
   replaceState: (next: AppState) => void
   resetData: () => void
@@ -63,6 +64,46 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null)
 
 const cloneSeed = (): AppState => JSON.parse(JSON.stringify(seedState))
+
+type StoredSettings = Partial<Settings> & {
+  primaryCurrency?: string
+  secondaryCurrency?: string | null
+  fxRates?: Record<string, number>
+  fxRate?: number
+}
+
+/** Older saves and imports predate newer settings fields, so fill the gaps. */
+function withDefaultSettings(settings: StoredSettings): Settings {
+  const rest = { ...settings }
+  delete rest.primaryCurrency
+  delete rest.secondaryCurrency
+  delete rest.fxRates
+  delete rest.fxRate
+  const merged = { ...seedState.settings, ...rest }
+  // Before the single-currency pass the workspace had a primary currency.
+  if (settings.primaryCurrency && !settings.currency) {
+    merged.currency = settings.primaryCurrency
+  }
+  return merged
+}
+
+/** Keeps the currency registry in step with the saved workspace. */
+function normalizeState(parsed: AppState): AppState {
+  const seed = cloneSeed()
+  const currencies = [...seed.currencies]
+  for (const def of parsed.currencies ?? []) {
+    const index = currencies.findIndex((item) => item.code === def.code)
+    if (index >= 0) currencies[index] = { ...currencies[index], ...def }
+    else currencies.push({ ...def })
+  }
+
+  const settings = withDefaultSettings(parsed.settings ?? {})
+  if (!currencies.some((item) => item.code === settings.currency)) {
+    currencies.push({ code: settings.currency, name: settings.currency })
+  }
+
+  return { ...seed, ...parsed, currencies, settings }
+}
 
 function loadState(): AppState {
   try {
@@ -80,38 +121,27 @@ function loadState(): AppState {
     ) {
       return cloneSeed()
     }
-    return {
-      ...cloneSeed(),
-      ...parsed,
-      settings: { ...seedState.settings, ...parsed.settings },
-    }
+    return normalizeState(parsed)
   } catch {
     return cloneSeed()
   }
 }
 
 function applyTransactionEffect(accounts: Account[], transaction: Transaction, direction: 1 | -1) {
-  const amountUSD = toUSD(transaction.amount, transaction.currency)
   if (transaction.type === 'transfer') {
     return accounts.map((account) => {
       if (account.id === transaction.accountId) {
-        return {
-          ...account,
-          balance: account.balance - fromUSD(amountUSD, account.currency) * direction,
-        }
+        return { ...account, balance: account.balance - transaction.amount * direction }
       }
       if (account.id === transaction.toAccountId) {
-        return {
-          ...account,
-          balance: account.balance + fromUSD(amountUSD, account.currency) * direction,
-        }
+        return { ...account, balance: account.balance + transaction.amount * direction }
       }
       return account
     })
   }
   return accounts.map((account) => {
     if (account.id !== transaction.accountId) return account
-    const delta = fromUSD(amountUSD, account.currency)
+    const delta = transaction.amount
     return {
       ...account,
       balance: account.balance + (transaction.type === 'income' ? delta : -delta) * direction,
@@ -267,12 +297,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const deleteAccount = useCallback((id: string) => {
     setState((current) => {
-      const fallback =
-        current.accounts.find(
-          (account) =>
-            account.id !== id &&
-            account.currency === current.accounts.find((item) => item.id === id)?.currency,
-        ) ?? current.accounts.find((account) => account.id !== id)
+      const fallback = current.accounts.find((account) => account.id !== id)
       if (!fallback) return current
       return {
         ...current,
@@ -326,6 +351,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }))
   }, [])
 
+  const addCurrency = useCallback((currency: CurrencyDef) => {
+    setState((current) => {
+      const exists = current.currencies.some((item) => item.code === currency.code)
+      const currencies = exists
+        ? current.currencies.map((item) =>
+            item.code === currency.code ? { ...item, ...currency } : item,
+          )
+        : [...current.currencies, currency]
+      return { ...current, currencies }
+    })
+  }, [])
+
   const updateNotifications = useCallback((patch: Partial<Settings['notifications']>) => {
     setState((current) => ({
       ...current,
@@ -337,7 +374,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const replaceState = useCallback((next: AppState) => {
-    setState(next)
+    setState(normalizeState(next))
   }, [])
 
   const resetData = useCallback(() => {
@@ -367,6 +404,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updateCategory,
       deleteCategory,
       updateSettings,
+      addCurrency,
       updateNotifications,
       replaceState,
       resetData,
@@ -393,6 +431,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updateCategory,
       deleteCategory,
       updateSettings,
+      addCurrency,
       updateNotifications,
       replaceState,
       resetData,

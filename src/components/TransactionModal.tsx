@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from 'lucide-react'
 import { useApp } from '../store'
 import { useUI } from '../ui'
-import type { Currency, TxType } from '../types'
-import { FX_EUR, TODAY, formatCurrency } from '../lib/format'
+import type { TxType } from '../types'
+import { TODAY, currencySymbol } from '../lib/format'
 import {
   Button,
   DatePicker,
@@ -14,7 +14,6 @@ import {
   Select,
   Textarea,
 } from '@/components/ui'
-import { cn } from '@/lib/utils'
 
 const typeOptions = [
   { value: 'expense' as const, label: 'Expense', icon: ArrowUpRight },
@@ -24,7 +23,7 @@ const typeOptions = [
 
 export function TransactionModal() {
   const {
-    state: { accounts, categories, settings },
+    state: { accounts, categories, settings, currencies },
     addTransaction,
     updateTransaction,
     notify,
@@ -34,7 +33,6 @@ export function TransactionModal() {
 
   const [type, setType] = useState<TxType>('expense')
   const [amount, setAmount] = useState('')
-  const [currency, setCurrency] = useState<Currency>('USD')
   const [description, setDescription] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [accountId, setAccountId] = useState('')
@@ -49,7 +47,6 @@ export function TransactionModal() {
     if (transaction) {
       setType(transaction.type)
       setAmount(String(transaction.amount))
-      setCurrency(transaction.currency)
       setDescription(transaction.description)
       setCategoryId(transaction.categoryId)
       setAccountId(transaction.accountId)
@@ -60,16 +57,13 @@ export function TransactionModal() {
     }
 
     const defaultAccount =
-      accounts.find((account) => account.id === settings.defaultAccountId) ??
-      accounts.find((account) => account.currency === 'USD') ??
-      accounts[0]
+      accounts.find((account) => account.id === settings.defaultAccountId) ?? accounts[0]
     const initialSource =
       accounts.find((account) => account.id === defaultAccount?.id) ?? accounts[0]
     setType(initialType)
     setAmount('')
     setCategoryId(initialType === 'transfer' ? '' : defaultCategoryId(initialType))
     setAccountId(initialSource?.id ?? '')
-    setCurrency(initialSource?.currency ?? 'USD')
     setToAccountId(
       initialType === 'transfer'
         ? (accounts.find((account) => account.id !== initialSource?.id)?.id ?? '')
@@ -87,7 +81,6 @@ export function TransactionModal() {
     categories.find((category) => category.type === next)?.id ??
     ''
 
-  const sourceAccount = accounts.find((account) => account.id === accountId)
   const targetAccount = accounts.find((account) => account.id === toAccountId)
   const categoryOptions = useMemo(
     () =>
@@ -96,29 +89,8 @@ export function TransactionModal() {
         .map((category) => ({ value: category.id, label: category.name })),
     [categories, type],
   )
-  const currencyAccounts = accounts.filter((account) => account.currency === currency)
+  const symbol = currencySymbol(settings.currency, currencies)
   const amountNumber = Number(amount)
-  const conversion =
-    amountNumber > 0
-      ? formatCurrency(
-          currency === 'USD' ? amountNumber * FX_EUR : amountNumber / FX_EUR,
-          currency === 'USD' ? 'EUR' : 'USD',
-          { locale: settings.numberLocale, decimals: false },
-        )
-      : null
-
-  const transferPreview =
-    type === 'transfer' &&
-    amountNumber > 0 &&
-    sourceAccount &&
-    targetAccount &&
-    sourceAccount.currency !== targetAccount.currency
-      ? `≈ ${formatCurrency(
-          sourceAccount.currency === 'USD' ? amountNumber * FX_EUR : amountNumber / FX_EUR,
-          targetAccount.currency,
-          { locale: settings.numberLocale, decimals: false },
-        )} into ${targetAccount.name}`
-      : null
 
   const changeType = (next: TxType) => {
     setType(next)
@@ -128,22 +100,13 @@ export function TransactionModal() {
       const target = accounts.find((account) => account.id !== source?.id) ?? accounts[0]
       setAccountId(source?.id ?? '')
       setToAccountId(target?.id ?? '')
-      setCurrency(source?.currency ?? 'USD')
       setCategoryId('')
       return
     }
     setCategoryId(defaultCategoryId(next))
     if (!accounts.some((account) => account.id === accountId)) {
-      const fallback = accounts.find((account) => account.currency === currency) ?? accounts[0]
-      setAccountId(fallback?.id ?? '')
-      setCurrency(fallback?.currency ?? 'USD')
+      setAccountId(accounts[0]?.id ?? '')
     }
-  }
-
-  const changeCurrency = (next: Currency) => {
-    setCurrency(next)
-    const nextAccount = accounts.find((account) => account.currency === next)
-    if (nextAccount) setAccountId(nextAccount.id)
   }
 
   const submit = (event: FormEvent) => {
@@ -177,7 +140,6 @@ export function TransactionModal() {
     const draft = {
       type,
       amount: Number(amountNumber.toFixed(2)),
-      currency,
       description: description.trim() || fallbackDescription,
       categoryId: type === 'transfer' ? 'transfer' : categoryId,
       accountId,
@@ -245,15 +207,13 @@ export function TransactionModal() {
           error={errors.amount}
           hint={
             type === 'transfer'
-              ? (transferPreview ?? 'Uses the source account currency.')
-              : conversion
-                ? `Approximately ${conversion}`
-                : 'Amount in the selected currency.'
+              ? 'Moves money between two accounts.'
+              : `Amount in ${settings.currency}.`
           }
         >
           <div className="flex h-[54px] items-center overflow-hidden rounded-[14px] border border-[var(--line-strong)] bg-[var(--surface)] transition-[border-color,box-shadow] focus-within:border-foreground focus-within:shadow-[0_0_0_3px_var(--surface-3)]">
             <span className="pl-3.5 font-sans text-[16px] font-medium text-muted-foreground">
-              {currency === 'USD' ? '$' : '€'}
+              {symbol}
             </span>
             <input
               id="tx-amount"
@@ -261,47 +221,16 @@ export function TransactionModal() {
               type="number"
               inputMode="decimal"
               min="0"
-              step={currency === 'USD' ? '0.01' : '1'}
+              step="0.01"
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
               placeholder="0.00"
               className="h-full min-w-0 flex-1 [appearance:textfield] bg-transparent px-2 text-2xl font-medium tracking-[-0.01em] text-foreground outline-none placeholder:text-faint [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               aria-invalid={Boolean(errors.amount)}
             />
-            {type !== 'transfer' ? (
-              <div
-                className="mr-1.5 flex gap-0.5 rounded-[9px] bg-muted p-[3px]"
-                role="group"
-                aria-label="Currency"
-              >
-                <button
-                  type="button"
-                  className={cn(
-                    'h-[30px] rounded-[7px] px-2.5 font-sans text-[12px] font-medium text-muted-foreground transition-colors',
-                    currency === 'USD' && 'bg-primary text-primary-foreground',
-                  )}
-                  aria-pressed={currency === 'USD'}
-                  onClick={() => changeCurrency('USD')}
-                >
-                  USD
-                </button>
-                <button
-                  type="button"
-                  className={cn(
-                    'h-[30px] rounded-[7px] px-2.5 font-sans text-[12px] font-medium text-muted-foreground transition-colors',
-                    currency === 'EUR' && 'bg-primary text-primary-foreground',
-                  )}
-                  aria-pressed={currency === 'EUR'}
-                  onClick={() => changeCurrency('EUR')}
-                >
-                  EUR
-                </button>
-              </div>
-            ) : (
-              <span className="pr-3 font-sans text-[12px] font-medium text-muted-foreground">
-                {currency}
-              </span>
-            )}
+            <span className="pr-3 font-sans text-[12px] font-medium text-muted-foreground">
+              {settings.currency}
+            </span>
           </div>
         </Field>
 
@@ -328,9 +257,7 @@ export function TransactionModal() {
                 id="tx-from"
                 value={accountId}
                 onChange={(event) => {
-                  const next = accounts.find((account) => account.id === event.target.value)
                   setAccountId(event.target.value)
-                  setCurrency(next?.currency ?? currency)
                   if (event.target.value === toAccountId) {
                     setToAccountId(
                       accounts.find((account) => account.id !== event.target.value)?.id ?? '',
@@ -339,7 +266,7 @@ export function TransactionModal() {
                 }}
                 options={accounts.map((account) => ({
                   value: account.id,
-                  label: `${account.name} · ${account.currency}`,
+                  label: account.name,
                 }))}
               />
             </Field>
@@ -350,7 +277,7 @@ export function TransactionModal() {
                 onChange={(event) => setToAccountId(event.target.value)}
                 options={accounts.map((account) => ({
                   value: account.id,
-                  label: `${account.name} · ${account.currency}`,
+                  label: account.name,
                   disabled: account.id === accountId,
                 }))}
               />
@@ -371,7 +298,7 @@ export function TransactionModal() {
                 id="tx-account"
                 value={accountId}
                 onChange={(event) => setAccountId(event.target.value)}
-                options={currencyAccounts.map((account) => ({
+                options={accounts.map((account) => ({
                   value: account.id,
                   label: account.name,
                 }))}

@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, type LucideIcon } from 'lucide-react'
 import { iconFor } from '../lib/icons'
 import { cn } from '@/lib/utils'
-import { formatSigned } from '../lib/format'
+import { currencySymbol, formatSigned } from '../lib/format'
 import { useApp } from '../store'
 import type { Category, Transaction, TxType } from '../types'
 
@@ -92,7 +92,7 @@ export function TxAmount({
   className?: string
 }) {
   const {
-    state: { settings },
+    state: { settings, currencies },
   } = useApp()
   const sign =
     signed && transaction.type !== 'transfer'
@@ -112,8 +112,9 @@ export function TxAmount({
         className,
       )}
     >
-      {formatSigned(transaction.amount, transaction.currency, sign, {
+      {formatSigned(transaction.amount, settings.currency, sign, {
         locale: settings.numberLocale,
+        symbol: currencySymbol(settings.currency, currencies),
       })}
     </span>
   )

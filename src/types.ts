@@ -1,4 +1,13 @@
-export type Currency = 'USD' | 'EUR'
+export type Currency = string
+
+export interface CurrencyDef {
+  /** Abbreviation, e.g. USD or USDT. */
+  code: string
+  /** Display name, e.g. "US dollar". */
+  name: string
+  /** Optional display symbol; the code is used when this is blank. */
+  symbol?: string
+}
 export type TxType = 'expense' | 'income' | 'transfer'
 export type CategoryType = 'expense' | 'income'
 export type AccountKind = 'Cash' | 'Checking' | 'Savings' | 'Investment' | 'Crypto'
@@ -19,7 +28,6 @@ export interface Account {
   id: string
   name: string
   kind: AccountKind
-  currency: Currency
   balance: number
   last4?: string
   color: string
@@ -31,7 +39,6 @@ export interface Transaction {
   date: string
   description: string
   amount: number
-  currency: Currency
   categoryId: string
   accountId: string
   toAccountId?: string
@@ -64,8 +71,8 @@ export interface NotificationPrefs {
 export interface Settings {
   /** Display name used in the dashboard greeting. */
   displayName: string
-  primaryCurrency: Currency
-  secondaryCurrency: Currency
+  /** The one currency every amount is recorded and shown in. */
+  currency: Currency
   theme: ThemeMode
   dateFormat: DateFormat
   numberLocale: NumberLocale
@@ -76,6 +83,7 @@ export interface Settings {
 }
 
 export interface AppState {
+  currencies: CurrencyDef[]
   transactions: Transaction[]
   budgets: Budget[]
   goals: Goal[]

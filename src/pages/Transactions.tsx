@@ -211,7 +211,7 @@ export default function Transactions() {
         <span>
           Net{' '}
           <strong className="font-medium text-ink-2 tabular-nums">
-            {fmt.signedUSD(viewTotals.net, 'plus')}
+            {fmt.signed(viewTotals.net, 'plus')}
           </strong>
         </span>
       </div>

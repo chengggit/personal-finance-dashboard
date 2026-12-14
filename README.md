@@ -25,11 +25,11 @@ npm run preview
 ## Pages
 
 - **Dashboard** — summary cards, income/expense trend, category donut, recent transactions, budget progress, savings goals.
-- **Transactions** — search, filters, pagination, add/edit/delete, transfers, USD/EUR support.
+- **Transactions** — search, filters, pagination, add/edit/delete, transfers.
 - **Plan** — Budgets (monthly selector, category limits, progress, warnings), Savings (goal cards, progress, target dates, add money), and Categories (expense/income groups, icons, colours, guarded deletion). The nav's Plan /Budgets switcher selects the section; the URL stays `/plan?tab=…` and the old `/budgets`, `/savings`, `/categories` URLs redirect to it.
 - **Analytics** — income vs expenses, category breakdown, spending pace, heatmap, monthly summary.
 - **Accounts** — Cash, Chase, Bank of America, Binance, transfer flow, account management.
-- **Settings** — currency, theme, formats, preferences, notifications, JSON import/export, demo reset.
+- **Settings** — the workspace currency (add a custom currency with a name, abbreviation and optional symbol), theme, formats, preferences, notifications, JSON import/export, demo reset.
 
 Mock data is seeded from `src/data/seed.ts`. Edits persist in `localStorage` under
 `finance-state-v1`. Restore the original workspace with **Settings → Data → Reset demo data**.

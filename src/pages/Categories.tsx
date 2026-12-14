@@ -8,7 +8,7 @@ import { CategoryMark } from '../components/finance'
 import { CategoryModal } from '../components/CategoryModal'
 import { useApp } from '../store'
 import { useFormat } from '../lib/useFormat'
-import { categoryIncomeUSD, categorySpendUSD } from '../lib/calc'
+import { categoryIncome, categorySpend } from '../lib/calc'
 import { CURRENT_MONTH } from '../lib/format'
 import type { Category, CategoryType } from '../types'
 
@@ -47,11 +47,11 @@ export default function Categories() {
   const expenseCategories = categories.filter((category) => category.type === 'expense')
   const incomeCategories = categories.filter((category) => category.type === 'income')
   const monthSpend = expenseCategories.reduce(
-    (sum, category) => sum + categorySpendUSD(transactions, category.id, CURRENT_MONTH),
+    (sum, category) => sum + categorySpend(transactions, category.id, CURRENT_MONTH),
     0,
   )
   const monthIncome = incomeCategories.reduce(
-    (sum, category) => sum + categoryIncomeUSD(transactions, category.id, CURRENT_MONTH),
+    (sum, category) => sum + categoryIncome(transactions, category.id, CURRENT_MONTH),
     0,
   )
 
@@ -90,8 +90,8 @@ export default function Categories() {
         {list.map((category) => {
           const amount =
             type === 'expense'
-              ? categorySpendUSD(transactions, category.id, CURRENT_MONTH)
-              : categoryIncomeUSD(transactions, category.id, CURRENT_MONTH)
+              ? categorySpend(transactions, category.id, CURRENT_MONTH)
+              : categoryIncome(transactions, category.id, CURRENT_MONTH)
           const budget = budgetByCategory.get(category.id)
           const deletable = !['cat-other-expense', 'cat-other-income'].includes(category.id)
           return (

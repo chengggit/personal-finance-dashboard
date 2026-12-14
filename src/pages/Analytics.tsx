@@ -14,7 +14,7 @@ import {
   dailySpending,
   spendingByCategory,
   totalsForMonth,
-  transactionUSD,
+  transactionAmount,
 } from '../lib/calc'
 import { CURRENT_MONTH, formatMonth, monthOf } from '../lib/format'
 import { MONTHLY_SERIES, MONTH_OPTIONS } from '../data/seed'
@@ -89,7 +89,7 @@ export default function Analytics() {
     )
     return expenses.reduce<(typeof expenses)[number] | null>(
       (max, transaction) =>
-        !max || transactionUSD(transaction) > transactionUSD(max) ? transaction : max,
+        !max || transactionAmount(transaction) > transactionAmount(max) ? transaction : max,
       null,
     )
   }, [transactions])
@@ -108,7 +108,7 @@ export default function Analytics() {
     },
     {
       label: 'Largest transaction',
-      value: largest ? fmt.money(transactionUSD(largest)) : '—',
+      value: largest ? fmt.money(transactionAmount(largest)) : '—',
       meta: largest
         ? `${largestCategory?.name ?? 'Uncategorised'} · ${fmt.shortDate(largest.date)}`
         : 'No expenses yet',
@@ -125,7 +125,7 @@ export default function Analytics() {
     },
     {
       label: 'Net cash flow',
-      value: fmt.signedUSD(current.net, 'plus'),
+      value: fmt.signed(current.net, 'plus'),
       meta: `${fmt.money(current.income)} in · ${fmt.money(current.expenses)} out`,
       delta: {
         direction: current.net >= previous.net ? 'up' : 'down',
@@ -514,7 +514,7 @@ export default function Analytics() {
                     </td>
                     <td className="px-2.5 py-[14px] text-right align-middle tabular-nums group-hover:bg-[var(--surface-2)]">
                       <span className={month.net >= 0 ? 'text-income' : 'text-expense'}>
-                        {fmt.signedUSD(month.net, month.net >= 0 ? 'plus' : 'minus')}
+                        {fmt.signed(month.net, month.net >= 0 ? 'plus' : 'minus')}
                       </span>
                     </td>
                     <td className="rounded-r-[10px] py-[14px] pr-1.5 pl-2.5 align-middle group-hover:bg-[var(--surface-2)]">

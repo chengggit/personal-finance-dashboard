@@ -30,8 +30,8 @@ export function GoalModal({
     setError(null)
     if (goal) {
       setName(goal.name)
-      setTarget(String(Number(fmt.toDisplay(goal.target).toFixed(2))))
-      setSaved(String(Number(fmt.toDisplay(goal.saved).toFixed(2))))
+      setTarget(String(Number(goal.target.toFixed(2))))
+      setSaved(String(Number(goal.saved.toFixed(2))))
       setTargetDate(goal.targetDate)
       setIcon(goal.icon)
     } else {
@@ -66,8 +66,8 @@ export function GoalModal({
     const iconMeta = GOAL_ICONS.find((item) => item.name === icon)
     const payload = {
       name: name.trim(),
-      target: Number(fmt.fromDisplay(targetValue).toFixed(2)),
-      saved: Number(fmt.fromDisplay(savedValue).toFixed(2)),
+      target: Number(targetValue.toFixed(2)),
+      saved: Number(savedValue.toFixed(2)),
       targetDate,
       icon,
       color: iconMeta?.color ?? goal?.color ?? '#6C7F96',
@@ -122,7 +122,7 @@ export function GoalModal({
               type="number"
               inputMode="decimal"
               min="0"
-              step={fmt.currencyCode === 'USD' ? '0.01' : '1'}
+              step="0.01"
               value={target}
               onChange={(event) => setTarget(event.target.value)}
               placeholder="0.00"
@@ -134,7 +134,7 @@ export function GoalModal({
               type="number"
               inputMode="decimal"
               min="0"
-              step={fmt.currencyCode === 'USD' ? '0.01' : '1'}
+              step="0.01"
               value={saved}
               onChange={(event) => setSaved(event.target.value)}
               placeholder="0.00"

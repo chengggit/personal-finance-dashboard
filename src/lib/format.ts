@@ -1,33 +1,34 @@
-import type { Currency, DateFormat, NumberLocale } from '../types'
+import type { Currency, CurrencyDef, DateFormat, NumberLocale } from '../types'
 
-export const FX_EUR = 0.92
 export const TODAY = '2026-12-13'
 export const CURRENT_MONTH = '2026-12'
 export const TODAY_DATE = new Date(2026, 11, 13, 9, 42)
 
-export const toUSD = (amount: number, currency: Currency) =>
-  currency === 'USD' ? amount : amount / FX_EUR
-
-export const fromUSD = (amountUSD: number, currency: Currency) =>
-  currency === 'USD' ? amountUSD : amountUSD * FX_EUR
+/** The token shown before an amount: the custom symbol, else the code. */
+export function currencySymbol(currency: Currency, currencies: CurrencyDef[]) {
+  return currencies.find((def) => def.code === currency)?.symbol?.trim() || currency
+}
 
 export interface MoneyOptions {
   locale?: NumberLocale
   decimals?: boolean
   compact?: boolean
+  /** Display symbol; the currency code is used when this is blank. */
+  symbol?: string
 }
 
 export function formatCurrency(amount: number, currency: Currency, options: MoneyOptions = {}) {
-  const { locale = 'en-US', decimals, compact } = options
-  const maximumFractionDigits = decimals === false ? 0 : 2
-  return new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency,
-    currencyDisplay: currency === 'USD' ? 'narrowSymbol' : 'symbol',
+  const { locale = 'en-US', decimals, compact, symbol } = options
+  const token = (symbol ?? currency).trim() || currency
+  const fractionDigits = decimals === false ? 0 : 2
+  const number = new Intl.NumberFormat(locale, {
     notation: compact ? 'compact' : 'standard',
-    maximumFractionDigits: compact ? 1 : maximumFractionDigits,
-    minimumFractionDigits: compact ? 0 : maximumFractionDigits,
-  }).format(amount)
+    maximumFractionDigits: compact ? 1 : fractionDigits,
+    minimumFractionDigits: compact ? 0 : fractionDigits,
+  }).format(Math.abs(amount))
+  // Multi-letter tokens read better with a space: USDT 1,234.56 vs $1,234.56.
+  const gap = token.length > 1 ? ' ' : ''
+  return `${amount < 0 ? '-' : ''}${token}${gap}${number}`
 }
 
 export function formatSigned(

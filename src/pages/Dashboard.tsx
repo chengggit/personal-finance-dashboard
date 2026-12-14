@@ -12,7 +12,7 @@ import { useApp } from '../store'
 import { useUI } from '../ui'
 import { useFormat } from '../lib/useFormat'
 import {
-  accountsTotalUSD,
+  accountsTotal,
   budgetStats,
   monthTransactions,
   spendingByCategory,
@@ -88,7 +88,7 @@ export default function Dashboard() {
   const current = totalsForMonth(transactions, CURRENT_MONTH)
   const previous = totalsForMonth(transactions, PREV_MONTH)
   const budget = budgetStats(budgets, transactions, CURRENT_MONTH)
-  const accountTotal = accountsTotalUSD(accounts)
+  const accountTotal = accountsTotal(accounts)
   const balanceTrend = [0.78, 0.815, 0.84, 0.89, 0.94, 1].map((factor) => accountTotal * factor)
   const currentTx = monthTransactions(transactions, CURRENT_MONTH)
   const expenseCount = currentTx.filter((tx) => tx.type === 'expense').length
@@ -109,8 +109,7 @@ export default function Dashboard() {
     (a, b) => accountOrder.indexOf(a.kind) - accountOrder.indexOf(b.kind),
   )
 
-  const metricValue = (amountUSD: number) =>
-    fmt.primary === 'EUR' ? fmt.compactUSD(amountUSD) : fmt.money(amountUSD)
+  const metricValue = (amount: number) => fmt.money(amount)
 
   const heroMetrics = [
     {
@@ -144,7 +143,7 @@ export default function Dashboard() {
       direction: currentRate >= previousRate ? ('up' as const) : ('down' as const),
       positive: currentRate >= previousRate,
       delta: `${Math.abs(currentRate - previousRate).toFixed(1)}%`,
-      meta: `${fmt.signedUSD(net, 'plus')} net`,
+      meta: `${fmt.signed(net, 'plus')} net`,
     },
   ]
 
@@ -221,7 +220,7 @@ export default function Dashboard() {
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
   const displayName = settings.displayName?.trim()
-  const isEur = fmt.primary === 'EUR'
+  const wideToken = fmt.symbol.length > 1
 
   return (
     <div className="dashboard mx-auto w-full max-w-[1360px] [animation:page-in_0.24s_ease_both] px-[18px] pt-[18px] pb-14 min-[761px]:px-[30px] min-[761px]:pt-5 min-[761px]:pb-[72px] min-[901px]:pt-8 min-[1281px]:px-12 min-[1281px]:pt-9 min-[1281px]:pb-9">
@@ -304,9 +303,7 @@ export default function Dashboard() {
                 >
                   <span className="text-[var(--hero-muted)]">{account.kind}</span>
                   <strong className="font-medium text-[var(--hero-chip-ink)] tabular-nums">
-                    {fmt.native(account.balance, account.currency, {
-                      compact: true,
-                    })}
+                    {fmt.money(account.balance, { compact: true })}
                   </strong>
                 </span>
               ))}
@@ -317,7 +314,7 @@ export default function Dashboard() {
                 <p
                   className={cn(
                     'overflow-hidden font-serif [line-height:0.9] font-normal tracking-[-0.03em] text-ellipsis whitespace-nowrap text-[var(--hero-ink)]',
-                    isEur
+                    wideToken
                       ? 'text-[40px] min-[561px]:text-[44px] min-[761px]:text-[48px]'
                       : 'text-[48px] min-[561px]:text-[52px] min-[761px]:text-[56px]',
                   )}
@@ -350,7 +347,7 @@ export default function Dashboard() {
                     <p
                       className={cn(
                         'mt-2 overflow-hidden font-serif [line-height:1.05] font-normal tracking-[-0.02em] text-ellipsis whitespace-nowrap text-[var(--hero-ink)]',
-                        isEur
+                        wideToken
                           ? 'text-[22px] min-[761px]:text-[32px]'
                           : 'text-[28px] min-[561px]:text-[32px] min-[761px]:text-[32px]',
                       )}
@@ -454,7 +451,7 @@ export default function Dashboard() {
                     )}
                   >
                     {' '}
-                    {fmt.signedUSD(rangeNet, 'plus')}
+                    {fmt.signed(rangeNet, 'plus')}
                   </strong>
                 </span>
                 <span>
@@ -562,7 +559,7 @@ export default function Dashboard() {
                 data={breakdown}
                 total={current.expenses}
                 formatValue={fmt.money}
-                compactValue={fmt.compactUSD}
+                compactValue={fmt.compact}
                 centerLabel="Spent"
                 activeIndex={activeCategory}
                 onActive={setActiveCategory}

@@ -20,8 +20,8 @@ import { AccountModal } from '../components/AccountModal'
 import { useApp } from '../store'
 import { useUI } from '../ui'
 import { useFormat } from '../lib/useFormat'
-import { accountsTotalUSD } from '../lib/calc'
-import { fromUSD, toUSD, formatCurrency, monthOf, CURRENT_MONTH } from '../lib/format'
+import { accountsTotal } from '../lib/calc'
+import { monthOf, CURRENT_MONTH } from '../lib/format'
 import type { Account, AccountKind } from '../types'
 
 const iconByKind: Record<AccountKind, typeof Wallet> = {
@@ -38,7 +38,7 @@ const linkClass =
 
 export default function Accounts() {
   const {
-    state: { accounts, transactions, settings },
+    state: { accounts, transactions },
     deleteAccount,
     notify,
   } = useApp()
@@ -50,12 +50,7 @@ export default function Accounts() {
   }>({ open: false, account: null })
   const [deleteTarget, setDeleteTarget] = useState<Account | null>(null)
 
-  const totalUSD = accountsTotalUSD(accounts)
-  const secondaryTotal = formatCurrency(
-    fromUSD(totalUSD, settings.secondaryCurrency),
-    settings.secondaryCurrency,
-    { locale: settings.numberLocale },
-  )
+  const total = accountsTotal(accounts)
   const monthCounts = useMemo(
     () =>
       new Map(
@@ -102,10 +97,10 @@ export default function Accounts() {
           <div className="min-w-0">
             <span className={microClass}>Net balance</span>
             <p className="mt-2 font-serif text-[32px] leading-[1.05] font-normal tracking-[-0.018em] text-foreground tabular-nums min-[761px]:text-[32px]">
-              {fmt.money(totalUSD)}
+              {fmt.money(total)}
             </p>
             <p className="mt-[5px] text-xs text-muted-foreground tabular-nums">
-              ≈ {secondaryTotal} · {accounts.length} accounts
+              {accounts.length} accounts
             </p>
           </div>
           <div className="min-w-0">
@@ -114,8 +109,7 @@ export default function Accounts() {
               aria-hidden
             >
               {accounts.map((account) => {
-                const share =
-                  totalUSD > 0 ? (toUSD(account.balance, account.currency) / totalUSD) * 100 : 0
+                const share = total > 0 ? (account.balance / total) * 100 : 0
                 return (
                   <span
                     key={account.id}
@@ -130,8 +124,7 @@ export default function Accounts() {
             </div>
             <div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-2 min-[561px]:grid-cols-2">
               {accounts.map((account) => {
-                const share =
-                  totalUSD > 0 ? (toUSD(account.balance, account.currency) / totalUSD) * 100 : 0
+                const share = total > 0 ? (account.balance / total) * 100 : 0
                 return (
                   <span
                     key={account.id}
@@ -155,11 +148,6 @@ export default function Accounts() {
         <div className="grid grid-cols-1 gap-5 min-[761px]:grid-cols-2">
           {accounts.map((account) => {
             const Icon = iconByKind[account.kind]
-            const nativeValue = fmt.native(account.balance, account.currency)
-            const converted =
-              account.currency === fmt.primary
-                ? null
-                : fmt.money(toUSD(account.balance, account.currency))
             return (
               <Card
                 className="min-w-0 rounded-[20px] p-[22px] px-6 pb-6 transition-colors hover:border-[var(--line-strong)] min-[761px]:px-8 min-[761px]:pt-7 min-[761px]:pb-[30px]"
@@ -180,7 +168,7 @@ export default function Accounts() {
                       {account.name}
                     </h2>
                     <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                      {account.kind} · {account.currency}
+                      {account.kind}
                     </span>
                   </div>
                   <ActionMenu
@@ -205,7 +193,7 @@ export default function Accounts() {
                   />
                 </div>
                 <p className="mt-5 font-serif text-[32px] leading-[1.05] font-normal tracking-[-0.018em] text-foreground tabular-nums">
-                  {nativeValue}
+                  {fmt.money(account.balance)}
                 </p>
                 <div className="mt-1.5 mb-4 flex items-center justify-between gap-2.5 text-[12px] text-muted-foreground">
                   <span className="tabular-nums">
@@ -215,11 +203,7 @@ export default function Accounts() {
                         : `•••• ${account.last4}`
                       : 'No account number'}
                   </span>
-                  {converted ? (
-                    <span className="tabular-nums">≈ {converted}</span>
-                  ) : (
-                    <span>Primary account currency</span>
-                  )}
+                  <span>{fmt.currencyCode}</span>
                 </div>
                 <div className="flex items-center justify-between gap-3.5 border-t border-border pt-3.5 text-[12px] text-muted-foreground">
                   <span>

@@ -43,7 +43,7 @@ export function BudgetModal({
     setError(null)
     if (budget) {
       setCategoryId(budget.categoryId)
-      setLimit(String(Number(fmt.toDisplay(budget.limit).toFixed(2))))
+      setLimit(String(Number(budget.limit.toFixed(2))))
     } else {
       setCategoryId(available[0]?.id ?? '')
       setLimit('')
@@ -64,7 +64,7 @@ export function BudgetModal({
     const payload = {
       categoryId,
       month,
-      limit: Number(fmt.fromDisplay(amount).toFixed(2)),
+      limit: Number(amount.toFixed(2)),
     }
     if (budget) {
       updateBudget(budget.id, payload)
@@ -118,7 +118,7 @@ export function BudgetModal({
             type="number"
             inputMode="decimal"
             min="0"
-            step={fmt.currencyCode === 'USD' ? '0.01' : '1'}
+            step="0.01"
             value={limit}
             onChange={(event) => setLimit(event.target.value)}
             placeholder="0.00"
