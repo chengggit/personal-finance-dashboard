@@ -29,8 +29,8 @@ export default [
     },
   },
   {
-    // Node-side config files (not `files`-scoped plugin rules)
-    files: ['vite.config.ts', 'eslint.config.js'],
+    // Node-side files: the API, CLI and dev runner.
+    files: ['vite.config.ts', 'eslint.config.js', 'server/**/*.ts', 'scripts/**/*.mjs'],
     languageOptions: {
       globals: { ...globals.node },
     },
