@@ -20,7 +20,7 @@ const themeOptions: Array<{
 ]
 
 const microClass = 'font-sans text-xs font-medium tracking-[0.01em] text-muted-foreground'
-const selectClass = 'max-[760px]:w-full min-[761px]:min-w-[220px]'
+const selectClass = 'w-full min-[761px]:w-[220px]'
 const actionButtonClass = 'h-10 px-4 text-[12px] font-medium'
 
 function GroupHead({ title, description }: { title: string; description: ReactNode }) {
@@ -141,7 +141,7 @@ export default function Settings() {
               onChange={(event) => updateSettings({ displayName: event.target.value })}
               placeholder="Alex"
               maxLength={40}
-              className={cn('max-[760px]:w-full min-[761px]:min-w-[220px]')}
+              className="min-[761px]:w-[220px]"
             />
           </SettingRow>
           <SettingRow
