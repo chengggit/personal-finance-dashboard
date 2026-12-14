@@ -7,6 +7,10 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 9090,
+    strictPort: true,
+    proxy: {
+      '/api': 'http://127.0.0.1:9091',
+    },
   },
   preview: {
     port: 9090,

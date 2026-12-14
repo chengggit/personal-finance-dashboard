@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
     "build": "tsc -b && tsc -p tsconfig.server.json && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b && tsc -p tsconfig.server.json",
@@ -12,7 +12,10 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "dev:web": "vite",
     "dev:api": "tsx watch server/index.ts",
+    "dev:demo": "node scripts/dev.mjs --demo",
+    "dev:empty": "node scripts/dev.mjs --empty",
     "db:reset": "tsx server/cli.ts reset",
     "db:seed": "tsx server/cli.ts seed"
   },
