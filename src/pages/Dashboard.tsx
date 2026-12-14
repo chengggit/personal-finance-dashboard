@@ -16,13 +16,13 @@ import {
   accountsTotal,
   budgetStats,
   monthTransactions,
+  monthlySeries,
   spendingByCategory,
   totalsForMonth,
 } from '../lib/calc'
-import { CURRENT_MONTH, formatLongDate } from '../lib/format'
-import { MONTHLY_SERIES } from '../data/seed'
+import { CURRENT_MONTH, formatLongDate, formatMonth, shiftMonth } from '../lib/format'
 
-const PREV_MONTH = '2026-11'
+const PREV_MONTH = shiftMonth(CURRENT_MONTH, -1)
 
 const ranges = [
   { value: '3M' as const, label: '3M' },
@@ -106,7 +106,19 @@ export default function Dashboard() {
   const goalsProgress = goalsTarget > 0 ? goalsSaved / goalsTarget : 0
   const activeGoals = bannerGoals.filter((goal) => goal.saved < goal.target).length
   const hiddenGoals = goals.length - bannerGoals.length
-  const balanceTrend = [0.78, 0.815, 0.84, 0.89, 0.94, 1].map((factor) => accountTotal * factor)
+  const balanceWindow = useMemo(() => monthlySeries(transactions, 6), [transactions])
+  const balanceTrend = useMemo(() => {
+    let running = accountTotal
+    const values = new Array<number>(balanceWindow.length)
+    for (let index = balanceWindow.length - 1; index >= 0; index -= 1) {
+      values[index] = running
+      running -= balanceWindow[index].income - balanceWindow[index].expenses
+    }
+    return values
+  }, [balanceWindow, accountTotal])
+  const previousBalance = balanceTrend.length > 1 ? balanceTrend[balanceTrend.length - 2] : 0
+  const balanceDelta =
+    previousBalance > 0 ? ((accountTotal - previousBalance) / previousBalance) * 100 : 0
   const currentTx = monthTransactions(transactions, CURRENT_MONTH)
   const expenseCount = currentTx.filter((tx) => tx.type === 'expense').length
   const incomeCount = currentTx.filter((tx) => tx.type === 'income').length
@@ -166,12 +178,8 @@ export default function Dashboard() {
 
   const chartMonths = useMemo(() => {
     const count = range === '3M' ? 3 : range === '6M' ? 6 : 12
-    return MONTHLY_SERIES.slice(-count).map((month) =>
-      month.key === CURRENT_MONTH
-        ? { ...month, income: current.income, expenses: current.expenses }
-        : month,
-    )
-  }, [range, current.income, current.expenses])
+    return monthlySeries(transactions, count)
+  }, [range, transactions])
 
   const rangeNet = chartMonths.reduce((sum, month) => sum + month.income - month.expenses, 0)
   const rangeIncome = chartMonths.reduce((sum, month) => sum + month.income, 0)
@@ -309,13 +317,14 @@ export default function Dashboard() {
                   {fmt.money(accountTotal)}
                 </p>
                 <p className="mt-[9px] text-sm text-[var(--hero-muted)] min-[761px]:mt-2.5">
-                  Up 2.4% from November
+                  {balanceDelta >= 0 ? 'Up' : 'Down'} {Math.abs(balanceDelta).toFixed(1)}% from{' '}
+                  {formatMonth(PREV_MONTH, true)}
                 </p>
               </div>
               <BalanceTrend
                 values={balanceTrend}
                 label="Balance trend over the last six months"
-                labels={MONTHLY_SERIES.slice(-balanceTrend.length).map((month) => month.short)}
+                labels={balanceWindow.map((month) => month.short)}
                 formatValue={fmt.money}
               />
             </div>

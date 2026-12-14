@@ -12,15 +12,16 @@ import { useFormat } from '../lib/useFormat'
 import {
   cumulativeSpending,
   dailySpending,
+  monthlySeries,
   spendingByCategory,
   totalsForMonth,
   transactionAmount,
 } from '../lib/calc'
-import { CURRENT_MONTH, formatMonth, monthOf } from '../lib/format'
-import { MONTHLY_SERIES, MONTH_OPTIONS } from '../data/seed'
+import { CURRENT_MONTH, TODAY, formatMonth, monthOf, monthRange, shiftMonth } from '../lib/format'
 
-const PREV_MONTH = '2026-11'
-const DAYS_ELAPSED = 13
+const PREV_MONTH = shiftMonth(CURRENT_MONTH, -1)
+const DAYS_ELAPSED = Number(TODAY.slice(8, 10))
+const MONTH_OPTIONS = monthRange()
 
 const cardClass = 'flex min-w-0 flex-col rounded-[20px]'
 const cardBodyClass = 'px-6 pt-5 pb-6 min-[761px]:px-8 min-[761px]:pt-6 min-[761px]:pb-8'
@@ -137,12 +138,8 @@ export default function Analytics() {
 
   const chartMonths = useMemo(() => {
     const count = range === '6M' ? 6 : 12
-    return MONTHLY_SERIES.slice(-count).map((month) =>
-      month.key === CURRENT_MONTH
-        ? { ...month, income: current.income, expenses: current.expenses }
-        : month,
-    )
-  }, [range, current.income, current.expenses])
+    return monthlySeries(transactions, count)
+  }, [range, transactions])
 
   const categoryRows = useMemo(() => {
     const rows = spendingByCategory(transactions, CURRENT_MONTH)
@@ -182,30 +179,24 @@ export default function Analytics() {
 
   const monthlyRows = useMemo(
     () =>
-      MONTHLY_SERIES.slice(-6).map((month) => {
-        const income = month.key === CURRENT_MONTH ? current.income : month.income
-        const expenses = month.key === CURRENT_MONTH ? current.expenses : month.expenses
-        return {
-          ...month,
-          income,
-          expenses,
-          net: income - expenses,
-          rate: income > 0 ? ((income - expenses) / income) * 100 : 0,
-        }
-      }),
-    [current.income, current.expenses],
+      monthlySeries(transactions, 6).map((month) => ({
+        ...month,
+        net: month.income - month.expenses,
+        rate: month.income > 0 ? ((month.income - month.expenses) / month.income) * 100 : 0,
+      })),
+    [transactions],
   )
   const averageRate = monthlyRows.reduce((sum, month) => sum + month.rate, 0) / monthlyRows.length
 
   const exportCsv = () => {
     const rows = [
       ['Month', 'Income', 'Expenses', 'Net', 'Savings rate'],
-      ...MONTHLY_SERIES.map((month) => [
+      ...monthlySeries(transactions, 12).map((month) => [
         month.key,
         month.income.toFixed(2),
         month.expenses.toFixed(2),
         (month.income - month.expenses).toFixed(2),
-        `${(((month.income - month.expenses) / month.income) * 100).toFixed(1)}%`,
+        `${(month.income > 0 ? ((month.income - month.expenses) / month.income) * 100 : 0).toFixed(1)}%`,
       ]),
     ]
     const csv = rows.map((row) => row.join(',')).join('\n')
@@ -300,7 +291,7 @@ export default function Analytics() {
                   {
                     chartMonths.reduce((best, month) =>
                       month.income - month.expenses > best.income - best.expenses ? month : best,
-                    ).month
+                    ).short
                   }
                 </strong>
               </span>

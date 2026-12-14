@@ -9,10 +9,11 @@ import { CategoryMark } from '../components/finance'
 import { BudgetModal } from '../components/BudgetModal'
 import { useApp } from '../store'
 import { useFormat } from '../lib/useFormat'
-import { CURRENT_MONTH, daysInMonth, formatMonth } from '../lib/format'
+import { CURRENT_MONTH, daysInMonth, formatMonth, monthRange } from '../lib/format'
 import { budgetStats } from '../lib/calc'
 import type { Budget } from '../types'
-import { MONTH_OPTIONS } from '../data/seed'
+
+const MONTH_OPTIONS = monthRange()
 
 const microClass = 'font-sans text-xs font-medium tracking-[0.01em] text-muted-foreground'
 const monthNavButtonClass =

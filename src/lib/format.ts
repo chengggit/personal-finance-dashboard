@@ -1,8 +1,11 @@
 import type { Currency, CurrencyDef, DateFormat, NumberLocale } from '../types'
 
-export const TODAY = '2026-12-13'
-export const CURRENT_MONTH = '2026-12'
-export const TODAY_DATE = new Date(2026, 11, 13, 9, 42)
+const NOW = new Date()
+export const TODAY_DATE = NOW
+export const TODAY = `${NOW.getFullYear()}-${String(NOW.getMonth() + 1).padStart(2, '0')}-${String(
+  NOW.getDate(),
+).padStart(2, '0')}`
+export const CURRENT_MONTH = TODAY.slice(0, 7)
 
 /** The token shown before an amount: the custom symbol, else the code. */
 export function currencySymbol(currency: Currency, currencies: CurrencyDef[]) {
@@ -94,6 +97,10 @@ export function formatMonth(month: string, short = false) {
     month: short ? 'short' : 'long',
     year: 'numeric',
   }).format(date)
+}
+
+export function monthRange(back = 2, forward = 2, from = CURRENT_MONTH) {
+  return Array.from({ length: back + forward + 1 }, (_, index) => shiftMonth(from, index - back))
 }
 
 export function shiftMonth(month: string, delta: number) {

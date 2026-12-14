@@ -1,5 +1,5 @@
 import type { Transaction } from '../types'
-import { daysInMonth, monthOf } from './format'
+import { CURRENT_MONTH, daysInMonth, monthOf, parseDate, shiftMonth } from './format'
 
 export const transactionAmount = (tx: Transaction) => tx.amount
 
@@ -124,4 +124,31 @@ export function accountsTotal(accounts: { balance: number }[]) {
 export function transactionCountForAccount(transactions: Transaction[], accountId: string) {
   return transactions.filter((tx) => tx.accountId === accountId || tx.toAccountId === accountId)
     .length
+}
+
+export interface MonthPoint {
+  key: string
+  short: string
+  income: number
+  expenses: number
+}
+
+/** Real income/expense totals for the last `months`, ending at `endMonth`. */
+export function monthlySeries(
+  transactions: Transaction[],
+  months: number,
+  endMonth = CURRENT_MONTH,
+): MonthPoint[] {
+  const points: MonthPoint[] = []
+  for (let index = months - 1; index >= 0; index -= 1) {
+    const key = shiftMonth(endMonth, -index)
+    const totals = totalsForMonth(transactions, key)
+    points.push({
+      key,
+      short: new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(parseDate(`${key}-01`)),
+      income: totals.income,
+      expenses: totals.expenses,
+    })
+  }
+  return points
 }

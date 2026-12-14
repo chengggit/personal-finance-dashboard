@@ -22,7 +22,7 @@ src/
     ...          page chrome: TopNav, PageHeader, ActionMenu, Toast, …
   pages/         one file per screen; Plan hosts three sections
   lib/           pure helpers: calc, format, plan, icons, useFormat
-  data/seed.ts   demo workspace + defaults (frontend, until the read path moves)
+  data/defaults.ts frontend fallback settings (the server owns the data)
   store.tsx      context store, actions, persistence
 server/          Fastify API + SQLite (see the server section)
 scripts/         dev runner (API + Vite with the right DB_PATH)
@@ -65,8 +65,7 @@ duplicating balance logic.
   `server/reference.ts`; the demo workspace comes from `server/seed-demo.ts`
   and is dated relative to today.
 - Vite proxies `/api` to `:9091` (`strictPort`, so it never silently moves
-  off 9090). Phases still to come: analytics from real rows, tests, and the
-  `fdb` launcher.
+  off 9090). Phases still to come: tests and the `fdb` launcher.
 
 ## State and data
 
@@ -79,7 +78,7 @@ duplicating balance logic.
   per key. Import, export and reset are server endpoints; import backs the
   opening balances out of the transactions so a round-trip keeps balances. `normalizeState()` fills settings defaults and keeps the currency
   registry complete, so an older export imports cleanly. **Adding a settings
-  field stays backwards compatible** — add it to `types.ts`, `data/seed.ts` and
+  field stays backwards compatible** — add it to `types.ts`, `data/defaults.ts` and
   the server defaults.
 - The only browser storage left is `finance-theme`, a pre-paint hint so the
   page does not flash the wrong theme before bootstrap. The old
@@ -88,6 +87,10 @@ duplicating balance logic.
   and summed as-is — there is no conversion layer, FX rate or secondary
   currency. All derived numbers live in `lib/calc.ts`; formatting in
   `lib/format.ts` and the `useFormat()` hook.
+- Analytics are computed from the transactions: `monthlySeries()` builds the
+  month buckets, the dashboard balance trend is backed out of the current
+  total, and `TODAY`/`CURRENT_MONTH` are the real clock. There are no seeded
+  chart series any more.
 - `Currency` is a string and `state.currencies` holds `{ code, name, symbol? }`
   definitions. Seeded with USD and EUR; the Custom… entry in `CurrencySelect`
   adds more. Formatting uses the symbol, or the code when the symbol is blank,

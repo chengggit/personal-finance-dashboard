@@ -18,7 +18,7 @@ import type {
   Settings,
   TransactionDraft,
 } from './types'
-import { seedState } from './data/seed'
+import { DEFAULT_CURRENCIES, DEFAULT_SETTINGS, emptyWorkspace } from './data/defaults'
 import { api, fetchBootstrap, type SettingsPatch } from './lib/api'
 import { BootScreen } from './components/BootScreen'
 
@@ -59,8 +59,6 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null)
 
-const cloneSeed = (): AppState => JSON.parse(JSON.stringify(seedState))
-
 type StoredSettings = Partial<Settings> & {
   primaryCurrency?: string
   secondaryCurrency?: string | null
@@ -75,7 +73,7 @@ function withDefaultSettings(settings: StoredSettings): Settings {
   delete rest.secondaryCurrency
   delete rest.fxRates
   delete rest.fxRate
-  const merged = { ...seedState.settings, ...rest }
+  const merged = { ...DEFAULT_SETTINGS, ...rest }
   // Before the single-currency pass the workspace had a primary currency.
   if (settings.primaryCurrency && !settings.currency) {
     merged.currency = settings.primaryCurrency
@@ -85,8 +83,7 @@ function withDefaultSettings(settings: StoredSettings): Settings {
 
 /** Keeps the currency registry in step with the saved workspace. */
 function normalizeState(parsed: AppState): AppState {
-  const seed = cloneSeed()
-  const currencies = [...seed.currencies]
+  const currencies = DEFAULT_CURRENCIES.map((item) => ({ ...item }))
   for (const def of parsed.currencies ?? []) {
     const index = currencies.findIndex((item) => item.code === def.code)
     if (index >= 0) currencies[index] = { ...currencies[index], ...def }
@@ -98,11 +95,11 @@ function normalizeState(parsed: AppState): AppState {
     currencies.push({ code: settings.currency, name: settings.currency })
   }
 
-  return { ...seed, ...parsed, currencies, settings }
+  return { ...emptyWorkspace(), ...parsed, currencies, settings }
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>(() => cloneSeed())
+  const [state, setState] = useState<AppState>(emptyWorkspace)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [loadError, setLoadError] = useState<string | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)

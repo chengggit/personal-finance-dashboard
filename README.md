@@ -33,8 +33,9 @@ npm run preview
 - **Accounts** — Cash, Chase, Bank of America, Binance, transfer flow, account management.
 - **Settings** — the workspace currency (add a custom currency with a name, abbreviation and optional symbol), theme, formats, preferences, notifications, JSON import/export, demo reset.
 
-Mock data is seeded from `src/data/seed.ts`. Edits persist in `localStorage` under
-`finance-state-v1`. Restore the original workspace with **Settings → Data → Reset demo data**.
+The workspace lives in SQLite (`data/finance.db`). `npm run dev:demo` seeds a
+demo workspace relative to today; **Settings → Data → Reset demo data** rebuilds
+it, and export/import move a workspace as JSON.
 
 ## Technical notes
 
