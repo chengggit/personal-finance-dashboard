@@ -30,7 +30,13 @@ export default [
   },
   {
     // Node-side files: the API, CLI and dev runner.
-    files: ['vite.config.ts', 'eslint.config.js', 'server/**/*.ts', 'scripts/**/*.mjs'],
+    files: [
+      'vite.config.ts',
+      'eslint.config.js',
+      'server/**/*.ts',
+      'scripts/**/*.mjs',
+      'bin/**/*.mjs',
+    ],
     languageOptions: {
       globals: { ...globals.node },
     },

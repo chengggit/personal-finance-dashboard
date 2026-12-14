@@ -13,6 +13,9 @@ if (command === 'reset') {
   seedDemo(db)
   db.close()
   console.log(`seeded ${dbPath}`)
+} else if (command === 'migrate') {
+  openDb(dbPath).close()
+  console.log(`ready  ${dbPath}`)
 } else if (command === 'demo') {
   resetDbFile(dbPath)
   const db = openDb(dbPath)
@@ -20,6 +23,6 @@ if (command === 'reset') {
   db.close()
   console.log(`demo   ${dbPath}`)
 } else {
-  console.error('usage: tsx server/cli.ts <reset|seed|demo>')
+  console.error('usage: tsx server/cli.ts <migrate|reset|seed|demo>')
   process.exitCode = 1
 }

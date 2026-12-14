@@ -28,7 +28,12 @@ npm run preview    # production preview on 9090
 npm run lint       # eslint .
 npm run typecheck  # tsc -b && tsc -p tsconfig.server.json
 npm run format     # prettier --write .
+npm run setup      # install, build, migrate, link the fdb command
+npm run unsetup    # remove the fdb link
 ```
+
+Once set up, `fdb` serves the built app + API on 9090 from any
+directory (`--demo`, `--empty`, `--port`, `--no-open`).
 
 Required before calling work done: `npm run build`, `npm run lint`,
 `npm run format:check`. A pre-existing `exhaustive-deps` warning in

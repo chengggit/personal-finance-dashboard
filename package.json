@@ -18,9 +18,12 @@
     "dev:empty": "node scripts/dev.mjs --empty",
     "db:reset": "tsx server/cli.ts reset",
     "db:seed": "tsx server/cli.ts seed",
-    "test": "tsx --test server/api.test.ts"
+    "test": "tsx --test server/api.test.ts",
+    "setup": "node scripts/setup.mjs",
+    "unsetup": "node scripts/unsetup.mjs"
   },
   "dependencies": {
+    "@fastify/static": "^11.0.0",
     "@fontsource-variable/instrument-sans": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",
     "fastify": "^5.12.9",
@@ -62,5 +65,8 @@
   },
   "engines": {
     "node": ">=24"
+  },
+  "bin": {
+    "fdb": "./bin/fdb.mjs"
   }
 }

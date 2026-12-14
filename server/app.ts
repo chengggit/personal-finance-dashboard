@@ -1,3 +1,6 @@
+import { fileURLToPath } from 'node:url'
+
+import fastifyStatic from '@fastify/static'
 import Fastify from 'fastify'
 
 import { buildBootstrap } from './bootstrap.ts'
@@ -9,7 +12,7 @@ import { registerTransactionRoutes } from './routes/transactions.ts'
 import { registerWorkspaceRoutes } from './routes/workspace.ts'
 import { registerDataRoutes } from './routes/data.ts'
 
-export function buildApp(options: { dbPath?: string } = {}) {
+export function buildApp(options: { dbPath?: string; serveStatic?: boolean } = {}) {
   const db = openDb(options.dbPath)
   const app = Fastify({ logger: false, bodyLimit: 10 * 1024 * 1024 })
 
@@ -28,6 +31,13 @@ export function buildApp(options: { dbPath?: string } = {}) {
   registerPlanRoutes(app, db)
   registerWorkspaceRoutes(app, db)
   registerDataRoutes(app, db)
+
+  if (options.serveStatic) {
+    app.register(fastifyStatic, {
+      root: fileURLToPath(new URL('../dist', import.meta.url)),
+      prefix: '/',
+    })
+  }
 
   app.addHook('onClose', async () => {
     db.close()

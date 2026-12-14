@@ -19,6 +19,17 @@ npm run dev
 Open `http://localhost:9090`; the API runs on `:9091`. `npm run dev:demo` starts
 on a freshly seeded demo database, `npm run dev:empty` on reference data only.
 
+## Install as a command
+
+```bash
+npm run setup    # install, build, migrate, link `fdb`
+fdb              # serve the built app on http://localhost:9090
+```
+
+`fdb --demo` reseeds `data/demo.db` first, `fdb --empty` starts on reference
+data, and `fdb --port 9095 --no-open` covers the rest. `npm run unsetup`
+removes the command; `data/` stays.
+
 ```bash
 npm run build
 npm run preview

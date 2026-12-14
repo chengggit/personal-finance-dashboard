@@ -65,7 +65,13 @@ duplicating balance logic.
   `server/reference.ts`; the demo workspace comes from `server/seed-demo.ts`
   and is dated relative to today.
 - Vite proxies `/api` to `:9091` (`strictPort`, so it never silently moves
-  off 9090). Phases still to come: tests and the `fdb` launcher.
+  off 9090). In production Fastify serves `dist/` too, which is what `fdb`
+  runs.
+- `bin/fdb.mjs` resolves the repo from its own path, picks the DB file from
+  `--demo` / `--empty` / `--db`, starts the built server and opens the
+  browser. `scripts/setup.mjs` runs `npm ci`, build, migrate and `npm link`,
+  falling back to a `~/.local/bin/fdb` shim when the npm prefix is not
+  writable; `unsetup` removes it. Tests run with `npm test`.
 
 ## State and data
 
