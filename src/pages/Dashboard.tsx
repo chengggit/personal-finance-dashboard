@@ -667,25 +667,42 @@ export default function Dashboard() {
         </aside>
       </div>
 
-      {goals.length > 0 ? (
-        <section
-          aria-label="Savings goals overview"
-          className="relative mt-[18px] overflow-hidden rounded-[20px] bg-foreground px-6 py-6 text-background min-[761px]:mt-6 min-[761px]:px-8 min-[761px]:py-7"
-        >
-          <ContourLines className="text-background/10" />
+      <section
+        aria-label="Savings goals overview"
+        className="relative mt-[18px] overflow-hidden rounded-[20px] bg-foreground px-6 py-6 text-background min-[761px]:mt-6 min-[761px]:px-8 min-[761px]:py-7"
+      >
+        <ContourLines className="text-background/10" />
 
-          <div className="relative flex items-center justify-between gap-4">
-            <span className="font-sans text-xs font-medium tracking-[0.08em] text-background/60 uppercase">
-              Savings goals
-            </span>
-            <Link
-              to="/plan?tab=savings"
-              className="inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap text-background/75 no-underline transition-colors hover:text-background"
+        <div className="relative flex items-center justify-between gap-4">
+          <span className="font-sans text-xs font-medium tracking-[0.08em] text-background/60 uppercase">
+            Savings goals
+          </span>
+          <Link
+            to="/plan?tab=savings"
+            className="inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap text-background/75 no-underline transition-colors hover:text-background"
+          >
+            View savings <ArrowUpRight size={13} strokeWidth={1.8} aria-hidden />
+          </Link>
+        </div>
+
+        {goals.length === 0 ? (
+          <div className="relative mt-4 flex flex-col gap-4 min-[761px]:flex-row min-[761px]:items-center min-[761px]:justify-between min-[761px]:gap-8">
+            <div className="min-w-0">
+              <p className="font-serif text-[24px] leading-[1.15] font-normal tracking-[-0.02em]">
+                No goals yet
+              </p>
+              <p className="mt-2 max-w-[420px] text-sm leading-relaxed text-background/65">
+                Set a target and a date to start tracking what you're saving toward.
+              </p>
+            </div>
+            <Button
+              asChild
+              className="h-10 bg-background px-4 text-[12px] font-medium text-foreground hover:bg-background/90 max-[760px]:w-full"
             >
-              View savings <ArrowUpRight size={13} strokeWidth={1.8} aria-hidden />
-            </Link>
+              <Link to="/plan?tab=savings">Create a goal</Link>
+            </Button>
           </div>
-
+        ) : (
           <div className="relative mt-4 flex flex-col gap-6 min-[1181px]:flex-row min-[1181px]:items-end min-[1181px]:justify-between min-[1181px]:gap-12">
             <div className="min-w-0 min-[1181px]:w-[300px] min-[1181px]:flex-none">
               <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -739,8 +756,8 @@ export default function Dashboard() {
               })}
             </div>
           </div>
-        </section>
-      ) : null}
+        )}
+      </section>
     </div>
   )
 }
