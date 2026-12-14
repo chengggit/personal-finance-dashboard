@@ -33,7 +33,7 @@ npm run unsetup    # remove the fdb link
 ```
 
 Once set up, `fdb` serves the built app + API on 9090 from any
-directory (`--demo`, `--empty`, `--port`, `--no-open`).
+directory (`--demo`, `--empty`, `--port`, `--host`, `--no-open`).
 
 Required before calling work done: `npm run build`, `npm run lint`,
 `npm run format:check`. A pre-existing `exhaustive-deps` warning in

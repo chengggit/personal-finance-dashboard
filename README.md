@@ -43,7 +43,11 @@ fdb --demo        # freshly seeded demo workspace
 fdb --empty       # reference data only (currencies, categories, defaults)
 fdb --port 9095   # another port
 fdb --no-open     # don't open the browser
+fdb --host 0.0.0.0  # reachable from your LAN or Tailscale
 ```
+
+`fdb` binds to `127.0.0.1` unless you pass `--host`; there is no login, so
+expose it only on a private network such as Tailscale.
 
 Remove the command with `npm run unsetup`; your `data/` folder is untouched.
 The three databases live in `data/`: `finance.db` for normal use, `demo.db` and

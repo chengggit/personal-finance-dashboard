@@ -17,6 +17,8 @@ const demo = args.includes('--demo')
 const empty = args.includes('--empty')
 const noOpen = args.includes('--no-open')
 const port = Number(flagValue('--port') ?? 9090)
+// Loopback by default; --host 0.0.0.0 (or a Tailscale/LAN address) exposes it.
+const host = flagValue('--host') ?? '127.0.0.1'
 const dbArg = flagValue('--db')
 const dbPath = dbArg
   ? resolve(dbArg)
@@ -32,7 +34,7 @@ const env = {
   ...process.env,
   DB_PATH: dbPath,
   API_PORT: String(port),
-  API_HOST: '127.0.0.1',
+  API_HOST: host,
   SERVE_STATIC: '1',
 }
 
@@ -49,7 +51,7 @@ if (demo || empty) {
 }
 
 const server = spawn(tsx, ['server/index.ts'], { cwd: root, stdio: 'inherit', env })
-const url = `http://localhost:${port}`
+const url = `http://${host === '0.0.0.0' || host === '::' ? 'localhost' : host}:${port}`
 
 if (!noOpen) {
   setTimeout(() => {
