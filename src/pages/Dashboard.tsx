@@ -172,7 +172,7 @@ export default function Dashboard() {
       direction: currentRate >= previousRate ? ('up' as const) : ('down' as const),
       positive: currentRate >= previousRate,
       delta: `${Math.abs(currentRate - previousRate).toFixed(1)}%`,
-      meta: `${fmt.signed(net, 'plus')} net`,
+      meta: `${fmt.signed(net)} net`,
     },
   ]
 
@@ -447,7 +447,7 @@ export default function Dashboard() {
                     )}
                   >
                     {' '}
-                    {fmt.signed(rangeNet, 'plus')}
+                    {fmt.signed(rangeNet)}
                   </strong>
                 </span>
                 <span>

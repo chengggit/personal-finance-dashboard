@@ -33,8 +33,13 @@ export function useFormat() {
       /** Short axis labels, e.g. $8K. */
       axisValue: (amount: number) =>
         formatCurrency(amount, currency, { locale, symbol, compact: true }),
-      signed: (amount: number, sign: 'plus' | 'minus' | 'none', options?: MoneyOptions) =>
-        formatSigned(amount, currency, sign, { locale, symbol, ...options }),
+      /** Signed amount with the sign derived from the value: +income, −expense. */
+      signed: (amount: number, options?: MoneyOptions) =>
+        formatSigned(amount, currency, amount > 0 ? 'plus' : amount < 0 ? 'minus' : 'none', {
+          locale,
+          symbol,
+          ...options,
+        }),
       date: (iso: string) => formatDate(iso, settings.dateFormat),
       shortDate: (iso: string) => formatShortDate(iso),
       month: (month: string, short = false) => formatMonth(month, short),

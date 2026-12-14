@@ -128,7 +128,7 @@ export default function Analytics() {
     },
     {
       label: 'Net cash flow',
-      value: fmt.signed(current.net, 'plus'),
+      value: fmt.signed(current.net),
       meta: `${fmt.money(current.income)} in · ${fmt.money(current.expenses)} out`,
       delta: {
         direction: current.net >= previous.net ? 'up' : 'down',
@@ -531,7 +531,7 @@ export default function Analytics() {
                     </td>
                     <td className="px-2.5 py-[14px] text-right align-middle tabular-nums group-hover:bg-[var(--surface-2)]">
                       <span className={month.net >= 0 ? 'text-income' : 'text-expense'}>
-                        {fmt.signed(month.net, month.net >= 0 ? 'plus' : 'minus')}
+                        {fmt.signed(month.net)}
                       </span>
                     </td>
                     <td className="rounded-r-[10px] py-[14px] pr-1.5 pl-2.5 align-middle group-hover:bg-[var(--surface-2)]">
