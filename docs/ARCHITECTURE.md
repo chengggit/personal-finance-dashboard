@@ -86,9 +86,11 @@ duplicating balance logic.
   registry complete, so an older export imports cleanly. **Adding a settings
   field stays backwards compatible** — add it to `types.ts`, `data/defaults.ts` and
   the server defaults.
-- The only browser storage left is `finance-theme`, a pre-paint hint so the
-  page does not flash the wrong theme before bootstrap. The old
-  `finance-state-v1` key is ignored.
+- Browser storage holds only two cosmetic hints: `finance-theme` (pre-paint theme)
+  and `finance-dismissed-notices` (cleared notifications). The old
+  `finance-state-v1` key is ignored. Notifications are derived from workspace
+  data — budgets at 85%+ and goals past 70% — with ids bucketed so a meaningful
+  change raises a fresh one.
 - The workspace has **one currency** (`settings.currency`). Amounts are stored
   and summed as-is — there is no conversion layer, FX rate or secondary
   currency. All derived numbers live in `lib/calc.ts`; formatting in
