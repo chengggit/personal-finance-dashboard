@@ -82,15 +82,26 @@ export function TopNav() {
         >
           {navItems.map((item) =>
             item.plan ? (
-              <DropdownMenuPrimitive.Root key={item.to}>
-                <DropdownMenuPrimitive.Trigger asChild>
-                  <button
-                    type="button"
-                    data-nav-active={onPlan ? 'true' : undefined}
-                    className={pillClass(onPlan)}
-                  >
-                    <span className="flex items-center gap-1.5">
-                      Plan
+              <div
+                key={item.to}
+                data-nav-active={onPlan ? 'true' : undefined}
+                // `pillClass` ends up without `display: flex` (tailwind-merge
+                // resolves `flex` against `flex-none`), so add it back here.
+                className={cn(pillClass(onPlan), 'flex items-center gap-1.5')}
+              >
+                <Link
+                  to={`/plan?tab=${planSections[0].value}`}
+                  className="flex items-center rounded-l-full"
+                >
+                  Plan
+                </Link>
+                <DropdownMenuPrimitive.Root>
+                  <DropdownMenuPrimitive.Trigger asChild>
+                    <button
+                      type="button"
+                      aria-label={`Change plan section, current section ${currentSection.label}`}
+                      className="flex items-center gap-1.5 rounded-r-full"
+                    >
                       <span
                         className={cn(
                           'font-normal',
@@ -100,48 +111,48 @@ export function TopNav() {
                         /{currentSection.label}
                       </span>
                       <ChevronDown size={14} strokeWidth={1.8} aria-hidden className="opacity-70" />
-                    </span>
-                  </button>
-                </DropdownMenuPrimitive.Trigger>
-                <DropdownMenuPrimitive.Portal>
-                  <DropdownMenuPrimitive.Content
-                    align="start"
-                    sideOffset={6}
-                    className="z-[120] w-[268px] rounded-[16px] border border-border bg-card p-1.5 shadow-[var(--shadow-pop)]"
-                  >
-                    {planSections.map((entry) => {
-                      const isCurrent = entry.value === section
-                      return (
-                        <DropdownMenuPrimitive.Item
-                          key={entry.value}
-                          onSelect={() => navigate(`/plan?tab=${entry.value}`)}
-                          className={cn(
-                            'flex cursor-pointer items-start gap-2 rounded-[11px] px-3 py-2.5 outline-none data-[highlighted]:bg-muted',
-                            isCurrent && 'bg-muted/60',
-                          )}
-                        >
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-sm font-medium text-foreground">
-                              {entry.label}
+                    </button>
+                  </DropdownMenuPrimitive.Trigger>
+                  <DropdownMenuPrimitive.Portal>
+                    <DropdownMenuPrimitive.Content
+                      align="start"
+                      sideOffset={6}
+                      className="z-[120] w-[268px] rounded-[16px] border border-border bg-card p-1.5 shadow-[var(--shadow-pop)]"
+                    >
+                      {planSections.map((entry) => {
+                        const isCurrent = entry.value === section
+                        return (
+                          <DropdownMenuPrimitive.Item
+                            key={entry.value}
+                            onSelect={() => navigate(`/plan?tab=${entry.value}`)}
+                            className={cn(
+                              'flex cursor-pointer items-start gap-2 rounded-[11px] px-3 py-2.5 outline-none data-[highlighted]:bg-muted',
+                              isCurrent && 'bg-muted/60',
+                            )}
+                          >
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-sm font-medium text-foreground">
+                                {entry.label}
+                              </span>
+                              <span className="mt-0.5 block text-[12px] text-muted-foreground">
+                                {entry.description}
+                              </span>
                             </span>
-                            <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                              {entry.description}
-                            </span>
-                          </span>
-                          {isCurrent ? (
-                            <Check
-                              size={15}
-                              strokeWidth={2}
-                              aria-hidden
-                              className="mt-1 flex-none"
-                            />
-                          ) : null}
-                        </DropdownMenuPrimitive.Item>
-                      )
-                    })}
-                  </DropdownMenuPrimitive.Content>
-                </DropdownMenuPrimitive.Portal>
-              </DropdownMenuPrimitive.Root>
+                            {isCurrent ? (
+                              <Check
+                                size={15}
+                                strokeWidth={2}
+                                aria-hidden
+                                className="mt-1 flex-none"
+                              />
+                            ) : null}
+                          </DropdownMenuPrimitive.Item>
+                        )
+                      })}
+                    </DropdownMenuPrimitive.Content>
+                  </DropdownMenuPrimitive.Portal>
+                </DropdownMenuPrimitive.Root>
+              </div>
             ) : (
               <NavLink
                 key={item.to}
