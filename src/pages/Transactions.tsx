@@ -81,6 +81,9 @@ export default function Transactions() {
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
+    // Stable date-only sort keeps the bootstrap order (created_at DESC, id)
+    // within a date, so the most recently added entries appear at the top
+    // instead of being shuffled by random UUID tie-breaks.
     return transactions
       .filter((transaction) => {
         if (typeFilter !== 'all' && transaction.type !== typeFilter) return false
@@ -126,10 +129,7 @@ export default function Transactions() {
         }
         return true
       })
-      .sort((a, b) => {
-        const byDate = b.date.localeCompare(a.date)
-        return byDate !== 0 ? byDate : b.id.localeCompare(a.id)
-      })
+      .sort((a, b) => b.date.localeCompare(a.date))
   }, [
     accountById,
     accountFilter,
