@@ -365,8 +365,7 @@ export default function Transactions() {
                         )}
                       >
                         {transaction.type === 'transfer' ? (
-                          <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap text-muted-foreground max-[1180px]:text-[12px]">
-                            <ArrowLeftRight size={12} strokeWidth={1.8} aria-hidden />
+                          <span className="inline-flex items-center text-sm whitespace-nowrap text-ink-2 max-[1180px]:text-[12px]">
                             Transfer
                           </span>
                         ) : (

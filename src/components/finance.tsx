@@ -71,7 +71,9 @@ export function TypeMark({ type }: { type: TxType }) {
   return (
     <span
       className={cn(
-        'grid h-6 w-6 flex-none place-items-center rounded-[6px] bg-muted text-muted-foreground',
+        // Matches CategoryMark's 28px chip so description text lines up
+        // whether the row shows a type mark or a category mark.
+        'grid h-7 w-7 flex-none place-items-center rounded-[7px] bg-muted text-muted-foreground',
         type === 'income' && 'bg-[var(--accent-soft)] text-income',
         type === 'expense' && 'text-ink-2',
       )}

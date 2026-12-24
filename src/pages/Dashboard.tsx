@@ -515,11 +515,17 @@ export default function Dashboard() {
                           </div>
                         </td>
                         <td className="px-3 py-2.5 align-middle group-hover:bg-[var(--surface-2)] max-[559px]:hidden">
-                          <CategoryLabel
-                            category={category}
-                            dot={false}
-                            className="text-[14px] text-muted-foreground"
-                          />
+                          {transaction.type === 'transfer' ? (
+                            <span className="text-[14px] whitespace-nowrap text-muted-foreground">
+                              Transfer
+                            </span>
+                          ) : (
+                            <CategoryLabel
+                              category={category}
+                              dot={false}
+                              className="text-[14px] text-muted-foreground"
+                            />
+                          )}
                         </td>
                         <td className="px-3 py-2.5 align-middle text-[14px] whitespace-nowrap text-muted-foreground group-hover:bg-[var(--surface-2)] max-[759px]:hidden">
                           {account?.name ?? 'Closed account'}
