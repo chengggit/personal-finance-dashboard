@@ -149,6 +149,8 @@ export function SearchDialog() {
           transaction.note ?? '',
           category?.name ?? '',
           account?.name ?? '',
+          transaction.receipt ? 'receipt' : '',
+          ...(transaction.receipt?.items?.map((item) => item.name) ?? []),
         ]
           .join(' ')
           .toLowerCase()

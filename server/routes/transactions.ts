@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify'
 import { buildBootstrap } from '../bootstrap.ts'
 import type { Db } from '../db.ts'
 import { HttpError, finiteNumber, minor, now, optionalString, requiredString } from '../http.ts'
+import { receiptColumns } from '../receipt.ts'
 
 const TYPES = new Set(['expense', 'income', 'transfer'])
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -58,6 +59,7 @@ function normalize(db: Db, body: unknown) {
     accountId,
     toAccountId,
     note: optionalString(input.note),
+    receipt: receiptColumns(input.receipt),
   }
 }
 
@@ -67,8 +69,8 @@ export function registerTransactionRoutes(app: FastifyInstance, db: Db) {
     const stamp = now()
     db.prepare(
       `INSERT INTO transactions (id, type, date, description, amount_minor, category_id,
-         account_id, to_account_id, note, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         account_id, to_account_id, note, receipt_image, receipt_items_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       randomUUID(),
       item.type,
@@ -79,6 +81,8 @@ export function registerTransactionRoutes(app: FastifyInstance, db: Db) {
       item.accountId,
       item.toAccountId,
       item.note,
+      item.receipt.image,
+      item.receipt.itemsJson,
       stamp,
       stamp,
     )
@@ -93,7 +97,8 @@ export function registerTransactionRoutes(app: FastifyInstance, db: Db) {
     const item = normalize(db, request.body)
     db.prepare(
       `UPDATE transactions SET type = ?, date = ?, description = ?, amount_minor = ?,
-         category_id = ?, account_id = ?, to_account_id = ?, note = ?, updated_at = ?
+         category_id = ?, account_id = ?, to_account_id = ?, note = ?, receipt_image = ?,
+         receipt_items_json = ?, updated_at = ?
        WHERE id = ?`,
     ).run(
       item.type,
@@ -104,6 +109,8 @@ export function registerTransactionRoutes(app: FastifyInstance, db: Db) {
       item.accountId,
       item.toAccountId,
       item.note,
+      item.receipt.image,
+      item.receipt.itemsJson,
       now(),
       id,
     )

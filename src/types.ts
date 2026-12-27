@@ -33,6 +33,19 @@ export interface Account {
   color: string
 }
 
+export interface ReceiptItem {
+  name: string
+  /** Optional price in major units. */
+  amount?: number
+}
+
+/** Optional receipt for a transaction: a photo, a manual item list, or both. */
+export interface Receipt {
+  /** Uploaded image as a data URL. */
+  image?: string
+  items?: ReceiptItem[]
+}
+
 export interface Transaction {
   id: string
   type: TxType
@@ -43,6 +56,7 @@ export interface Transaction {
   accountId: string
   toAccountId?: string
   note?: string
+  receipt?: Receipt
 }
 
 export interface Budget {

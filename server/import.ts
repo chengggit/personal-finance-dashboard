@@ -1,5 +1,6 @@
 import type { Db } from './db.ts'
 import { HttpError, minor, now } from './http.ts'
+import { receiptColumns } from './receipt.ts'
 import { CURRENCIES, DEFAULT_SETTINGS, seedReference } from './reference.ts'
 
 /**
@@ -30,6 +31,10 @@ interface ImportInput {
     accountId?: string
     toAccountId?: string
     note?: string
+    receipt?: {
+      image?: string
+      items?: Array<{ name?: string; amount?: number }>
+    }
   }>
   budgets?: Array<{ id?: string; categoryId?: string; month?: string; limit?: number }>
   goals?: Array<{
@@ -101,6 +106,7 @@ export function importWorkspace(db: Db, body: unknown) {
       accountId: text(item.accountId),
       toAccountId: item.toAccountId ? text(item.toAccountId) : null,
       note: item.note ? text(item.note) : null,
+      receipt: receiptColumns(item.receipt),
     }
   })
 
@@ -185,8 +191,8 @@ export function importWorkspace(db: Db, body: unknown) {
 
     const transactionInsert = db.prepare(
       `INSERT INTO transactions (id, type, date, description, amount_minor, category_id,
-         account_id, to_account_id, note, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         account_id, to_account_id, note, receipt_image, receipt_items_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     for (const item of transactions) {
       transactionInsert.run(
@@ -199,6 +205,8 @@ export function importWorkspace(db: Db, body: unknown) {
         item.accountId,
         item.toAccountId,
         item.note,
+        item.receipt.image,
+        item.receipt.itemsJson,
         stamp,
         stamp,
       )

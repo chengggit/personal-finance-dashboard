@@ -1,4 +1,10 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, type LucideIcon } from 'lucide-react'
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  ReceiptText,
+  type LucideIcon,
+} from 'lucide-react'
 import { iconFor } from '../lib/icons'
 import { cn } from '@/lib/utils'
 import { currencySymbol, formatSigned } from '../lib/format'
@@ -80,6 +86,21 @@ export function TypeMark({ type }: { type: TxType }) {
       aria-hidden
     >
       <Icon size={14} strokeWidth={1.8} />
+    </span>
+  )
+}
+
+export function ReceiptMark({ transaction }: { transaction: Transaction }) {
+  const receipt = transaction.receipt
+  if (!receipt || (!receipt.image && !receipt.items?.length)) return null
+  const count = receipt.items?.length ?? 0
+  const label = count
+    ? `Receipt: ${count} ${count === 1 ? 'item' : 'items'}`
+    : 'Receipt photo attached'
+  return (
+    <span className="inline-flex flex-none items-center text-muted-foreground" title={label}>
+      <ReceiptText size={13} strokeWidth={1.8} aria-hidden />
+      <span className="sr-only">{label}</span>
     </span>
   )
 }

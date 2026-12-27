@@ -14,7 +14,7 @@ import { Button, Card, EmptyState, Input, Select, ConfirmDialog } from '@/compon
 import { cn } from '@/lib/utils'
 
 import { ActionMenu } from '../components/ActionMenu'
-import { CategoryLabel, CategoryMark, TxAmount, TypeMark } from '../components/finance'
+import { CategoryLabel, CategoryMark, ReceiptMark, TxAmount, TypeMark } from '../components/finance'
 import { useApp } from '../store'
 import { useUI } from '../ui'
 import { useFormat } from '../lib/useFormat'
@@ -122,6 +122,8 @@ export default function Transactions() {
             category?.name ?? 'transfer',
             account?.name ?? '',
             String(transaction.amount),
+            transaction.receipt ? 'receipt' : '',
+            ...(transaction.receipt?.items?.map((item) => item.name) ?? []),
           ]
             .join(' ')
             .toLowerCase()
@@ -346,8 +348,11 @@ export default function Transactions() {
                             <CategoryMark category={category} size={28} />
                           )}
                           <div className="min-w-0">
-                            <span className="block truncate text-sm leading-[1.35] font-medium tracking-[-0.005em] text-foreground max-[1180px]:max-w-none">
-                              {transaction.description}
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <span className="min-w-0 truncate text-sm leading-[1.35] font-medium tracking-[-0.005em] text-foreground max-[1180px]:max-w-none">
+                                {transaction.description}
+                              </span>
+                              <ReceiptMark transaction={transaction} />
                             </span>
                             <span className="mt-0.5 block truncate text-sm leading-[1.35] text-muted-foreground max-[1180px]:max-w-none">
                               {transaction.note ??

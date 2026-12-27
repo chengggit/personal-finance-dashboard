@@ -106,6 +106,78 @@ test('invalid transactions are rejected', async () => {
   assert.equal(response.status, 400)
 })
 
+test('receipts store an image or a manual item list', async () => {
+  const account = (
+    await call('POST', '/api/accounts', {
+      name: 'Receipt account',
+      kind: 'Checking',
+      balance: 50,
+    })
+  ).body.accounts.find((item: { name: string }) => item.name === 'Receipt account')
+  const image =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII='
+
+  const withImage = (
+    await call('POST', '/api/transactions', {
+      type: 'expense',
+      date: '2026-12-04',
+      description: 'Hardware store',
+      amount: 24.5,
+      categoryId: 'cat-shopping',
+      accountId: account.id,
+      receipt: { image },
+    })
+  ).body
+  const tx = withImage.transactions.find(
+    (item: { description: string }) => item.description === 'Hardware store',
+  )
+  assert.equal(tx.receipt.image, image)
+
+  const withItems = (
+    await call('PATCH', `/api/transactions/${tx.id}`, {
+      ...tx,
+      receipt: {
+        items: [{ name: 'Wood screws', amount: 4.99 }, { name: 'Sanding block' }],
+      },
+    })
+  ).body
+  const updated = withItems.transactions.find((item: { id: string }) => item.id === tx.id)
+  assert.deepEqual(updated.receipt, {
+    items: [{ name: 'Wood screws', amount: 4.99 }, { name: 'Sanding block' }],
+  })
+
+  // Receipts survive an export/import round-trip.
+  const exported = (await call('GET', '/api/export')).body
+  const imported = (await call('POST', '/api/import', exported)).body
+  assert.deepEqual(
+    imported.transactions.find((item: { id: string }) => item.id === tx.id).receipt,
+    updated.receipt,
+  )
+
+  const invalid = await call('POST', '/api/transactions', {
+    type: 'expense',
+    date: '2026-12-04',
+    description: 'Bad receipt',
+    amount: 1,
+    categoryId: 'cat-shopping',
+    accountId: account.id,
+    receipt: { items: [{ amount: 3 }] },
+  })
+  assert.equal(invalid.status, 400)
+
+  const cleared = (
+    await call('PATCH', `/api/transactions/${tx.id}`, {
+      ...tx,
+      amount: 24.5,
+      receipt: undefined,
+    })
+  ).body.transactions.find((item: { id: string }) => item.id === tx.id)
+  assert.equal(cleared.receipt, undefined)
+
+  await call('DELETE', `/api/transactions/${tx.id}`)
+  await call('DELETE', `/api/accounts/${account.id}`)
+})
+
 test('goal entries clamp to the target', async () => {
   const goal = (
     await call('POST', '/api/goals', {

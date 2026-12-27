@@ -58,6 +58,10 @@ duplicating balance logic.
 - Amounts are stored as **minor units** and leave the API as major units.
   Account balances are derived (`opening_balance_minor` + the transactions),
   not mutated.
+- Transactions carry an optional receipt: an uploaded image stored as a
+  compressed data URL (`receipt_image`) or a manual item list stored as JSON
+  with item prices in minor units (`receipt_items_json`). Both are omitted from
+  the bootstrap when empty, and both round-trip through import/export.
 - Databases live in `data/` (gitignored): `finance.db` for `npm run dev`,
   `demo.db` for `dev:demo`, `empty.db` for `dev:empty`. `DB_PATH` overrides.
 - Migrations are SQL files in `server/migrations/`. Every install also gets

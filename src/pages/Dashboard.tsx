@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { LineChart } from '../components/charts/LineChart'
 import { BalanceTrend } from '../components/charts/BalanceTrend'
 import { DonutChart } from '../components/charts/DonutChart'
-import { CategoryLabel, CategoryMark, TxAmount, TypeMark } from '../components/finance'
+import { CategoryLabel, CategoryMark, ReceiptMark, TxAmount, TypeMark } from '../components/finance'
 import { useApp } from '../store'
 import { useUI } from '../ui'
 import { useFormat } from '../lib/useFormat'
@@ -503,8 +503,11 @@ export default function Dashboard() {
                               <CategoryMark category={category} size={28} />
                             )}
                             <div className="flex min-h-10 min-w-0 flex-col justify-center">
-                              <span className="block max-w-[210px] truncate text-sm font-medium tracking-[-0.005em] text-foreground">
-                                {transaction.description}
+                              <span className="flex max-w-[210px] min-w-0 items-center gap-1.5">
+                                <span className="block min-w-0 truncate text-sm font-medium tracking-[-0.005em] text-foreground">
+                                  {transaction.description}
+                                </span>
+                                <ReceiptMark transaction={transaction} />
                               </span>
                               {transaction.note ? (
                                 <span className="mt-0.5 block max-w-[210px] truncate text-[12px] text-muted-foreground">

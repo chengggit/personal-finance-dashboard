@@ -1,4 +1,5 @@
 import type { Db } from './db.ts'
+import { receiptFromColumns } from './receipt.ts'
 
 /**
  * Turns the SQLite rows into the same shape the frontend's AppState uses, so
@@ -53,6 +54,8 @@ interface TransactionRow {
   account_id: string
   to_account_id: string | null
   note: string | null
+  receipt_image: string | null
+  receipt_items_json: string | null
 }
 
 interface BudgetRow {
@@ -107,7 +110,7 @@ export function buildBootstrap(db: Db) {
   const transactions = db
     .prepare(
       `SELECT id, type, date, description, amount_minor, category_id, account_id,
-              to_account_id, note
+              to_account_id, note, receipt_image, receipt_items_json
          FROM transactions
          ORDER BY date DESC, created_at DESC, id`,
     )
@@ -154,17 +157,21 @@ export function buildBootstrap(db: Db) {
       last4: row.last4 ?? undefined,
       color: row.color,
     })),
-    transactions: transactions.map((row) => ({
-      id: row.id,
-      type: row.type,
-      date: row.date,
-      description: row.description,
-      amount: major(row.amount_minor),
-      categoryId: row.category_id,
-      accountId: row.account_id,
-      toAccountId: row.to_account_id ?? undefined,
-      note: row.note ?? undefined,
-    })),
+    transactions: transactions.map((row) => {
+      const receipt = receiptFromColumns(row.receipt_image, row.receipt_items_json)
+      return {
+        id: row.id,
+        type: row.type,
+        date: row.date,
+        description: row.description,
+        amount: major(row.amount_minor),
+        categoryId: row.category_id,
+        accountId: row.account_id,
+        toAccountId: row.to_account_id ?? undefined,
+        note: row.note ?? undefined,
+        ...(receipt ? { receipt } : {}),
+      }
+    }),
     budgets: budgets.map((row) => ({
       id: row.id,
       categoryId: row.category_id,
